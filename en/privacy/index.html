@@ -43,7 +43,7 @@
     <main class="pt-36 pb-24">
         <div class="container mx-auto px-6 max-w-3xl">
             <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">Privacy Policy</h1>
-            <p class="text-slate-500 text-sm mb-12">Effective date: November 25, 2026</p>
+            <p class="text-slate-500 text-sm mb-12">Effective date: December 7, 2026</p>
 
             <nav id="legal-toc" class="legal-toc glass-morphism rounded-2xl p-6 mb-12">
                 <p class="text-white font-bold mb-3">Contents</p>
@@ -59,11 +59,11 @@
                 <div class="legal-summary">
                     <p class="legal-summary-title">At a glance</p>
                     <dl>
-                        <div><dt>What we collect</dt><dd>Email, password (encrypted), Google account information (if you sign in with Google), questions and query history, access logs, payment and subscription information (if you use the Paid Service)</dd></div>
+                        <div><dt>What we collect</dt><dd>Email, password (encrypted), Google account information (if you sign in with Google), questions and query history, access logs, payment and subscription information (if you use the Paid Service), a temporary account identifier (if you ask without signing in)</dd></div>
                         <div><dt>Why</dt><dd>Account management, answering your questions, payments for the Paid Service, improving the Service and our AI</dd></div>
                         <div><dt>Sharing with third parties</dt><dd>Creem (overseas payments only)</dd></div>
-                        <div><dt>Processors</dt><dd>Supabase, Amazon Web Services, Google, PortOne, KG Inicis</dd></div>
-                        <div><dt>International transfers</dt><dd>Japan (authentication), United States (question analysis, analytics), Estonia (overseas payments)</dd></div>
+                        <div><dt>Processors</dt><dd>Supabase, Amazon Web Services, Google, Cloudflare, PortOne, KG Inicis</dd></div>
+                        <div><dt>International transfers</dt><dd>Japan (authentication), United States (question analysis, analytics, automated-request checks), Estonia (overseas payments)</dd></div>
                         <div><dt>Contact</dt><dd><a href="mailto:contact@ollarai.com">contact@ollarai.com</a></dd></div>
                     </dl>
                 </div>
@@ -72,10 +72,10 @@
                 <p>The Operator processes personal information for the purposes below and does not use it for any other purpose. If a purpose changes, the Operator will take the necessary measures, such as obtaining separate consent under Article 18 of the PIPA.</p>
                 <ol>
                     <li><strong>Account registration and management:</strong> identifying members, email verification, managing usage limits, and processing account closure</li>
-                    <li><strong>Providing the Service:</strong> analyzing questions, generating data queries (SQL), and providing query results</li>
+                    <li><strong>Providing the Service:</strong> analyzing questions, generating data queries (SQL), and providing query results (including questions asked without signing in)</li>
                     <li><strong>Payments for the Paid Service:</strong> subscription and recurring payments, handling withdrawals and refunds, payment-related notices and support, and preventing fraudulent payments</li>
                     <li><strong>Improving the Service and our AI:</strong> analyzing errors, improving retrieval-augmented generation (RAG) data, and training and evaluating AI models (using pseudonymized data under Article 8)</li>
-                    <li><strong>Preventing misuse:</strong> detecting and blocking abnormal access and excessive requests</li>
+                    <li><strong>Preventing misuse:</strong> detecting and blocking abnormal access and excessive requests, limiting the number of questions asked without signing in, and blocking automated requests (bots)</li>
                     <li><strong>Notifying pre-registered users:</strong> sending news about the launch and beta opening</li>
                     <li><strong>Website analytics:</strong> understanding traffic and improving the website</li>
                 </ol>
@@ -90,6 +90,7 @@
                             <tr><td>Sign-up (required)</td><td>Email address, password, display language</td><td>Sign-up screen</td></tr>
                             <tr><td>Google sign-in (required if chosen)</td><td>Email address, name, profile picture, Google account identifier</td><td>Received from Google</td></tr>
                             <tr><td>Using the Service (required)</td><td>Questions you enter, SQL and query results generated from them, answer mode (free/paid), usage counts (daily for the free mode, monthly for the paid mode), last access time, IP address</td><td>Generated or collected while you use the Service</td></tr>
+                            <tr><td>Asking without signing in (required to use it)</td><td>Temporary account identifier, the question you enter, SQL and query results generated from it, time of the question, IP address, and browser and device information for the automated-request check</td><td>Generated or collected while you use the Service (the automated-request check through Cloudflare)</td></tr>
                             <tr><td>Domestic payments (required for the Paid Service)</td><td>Buyer's name, mobile phone number, order number, payment amount and time, payment status, card issuer, partially masked card number, billing key for recurring payments, subscription information (plan, start date, next billing date, cancellation time)</td><td>Entered on the checkout screen or collected through our payment service provider</td></tr>
                             <tr><td>Overseas payments (required for the Paid Service)</td><td>Creem customer and subscription identifiers, order number, payment amount, currency and time, payment status, country, subscription information (plan, start date, next billing date, cancellation time)</td><td>Received from Creem</td></tr>
                             <tr><td>Pre-registration (optional)</td><td>Email address, registration date and time, selected language</td><td>Pre-registration form on the website</td></tr>
@@ -116,6 +117,7 @@
                         <tbody>
                             <tr><td>Account information (email, account identifier, usage tier)</td><td>Until account closure</td><td>Performance of the service agreement</td></tr>
                             <tr><td>Questions, query history, access logs</td><td>180 days from collection</td><td>Performance of the service agreement, error analysis, and misuse prevention</td></tr>
+                            <tr><td>Records of a question asked without signing in (temporary account identifier, question and query history, IP address)</td><td>30 days from creation</td><td>Providing the Service and misuse prevention</td></tr>
                             <tr><td>Billing key for recurring payments, buyer's name and mobile phone number (domestic payments), subscription information</td><td>Until the subscription is cancelled or the account is closed</td><td>Performance of the service agreement</td></tr>
                             <tr><td>Records of contracts and withdrawals</td><td>5 years</td><td>Article 6 of the Act on the Consumer Protection in Electronic Commerce</td></tr>
                             <tr><td>Records of payments and supply of goods or services</td><td>5 years</td><td>Article 6 of the Act on the Consumer Protection in Electronic Commerce</td></tr>
@@ -155,12 +157,13 @@
                             <tr><th>Processor</th><th>Task</th><th>Location</th></tr>
                         </thead>
                         <tbody>
-                            <tr><td>Supabase Inc.</td><td>Member authentication (sign-up, sign-in, Google sign-in, verification and password reset emails) and storage of account information</td><td>Japan</td></tr>
+                            <tr><td>Supabase Inc.</td><td>Member authentication (sign-up, sign-in, Google sign-in, verification and password reset emails), issuing temporary accounts for questions asked without signing in, and storage of account information</td><td>Japan</td></tr>
                             <tr><td>Amazon Web Services, Inc.</td><td>Server operation, storage of data and access logs, storage of pre-registration information</td><td>Republic of Korea (Seoul region)</td></tr>
                             <tr><td>Korea PortOne Inc. (PortOne)</td><td>Domestic payment integration: providing the checkout screen, issuing and storing billing keys for recurring payments, and passing payment requests to the payment service provider</td><td>Republic of Korea</td></tr>
                             <tr><td>KG Inicis Co., Ltd.</td><td>Processing domestic credit card payments and managing payment methods for recurring billing</td><td>Republic of Korea</td></tr>
                             <tr><td>Google LLC (Gemini API)</td><td>Analyzing questions and verifying and refining generated SQL</td><td>United States</td></tr>
                             <tr><td>Google LLC (Google Analytics)</td><td>Website analytics</td><td>United States</td></tr>
+                            <tr><td>Cloudflare, Inc. (Cloudflare Turnstile)</td><td>Checking questions asked without signing in for automated requests (bots)</td><td>United States</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -174,14 +177,15 @@
                             <tr><th>Recipient</th><th>Country</th><th>Items</th><th>Purpose</th><th>Timing and method</th><th>Retention</th></tr>
                         </thead>
                         <tbody>
-                            <tr><td>Supabase Inc.<br><a href="https://supabase.com/privacy" target="_blank" rel="noopener">supabase.com/privacy</a></td><td>Japan</td><td>Email address, encrypted password, account identifier, display language; with Google sign-in, name, profile picture and Google account identifier</td><td>Member authentication</td><td>Sent over the network at sign-up and sign-in</td><td>Until account closure</td></tr>
+                            <tr><td>Supabase Inc.<br><a href="https://supabase.com/privacy" target="_blank" rel="noopener">supabase.com/privacy</a></td><td>Japan</td><td>Email address, encrypted password, account identifier, display language; with Google sign-in, name, profile picture and Google account identifier; when asking without signing in, a temporary account identifier</td><td>Member authentication</td><td>Sent over the network at sign-up and sign-in, and when you ask without signing in</td><td>Until account closure (temporary accounts: 30 days from creation)</td></tr>
                             <tr><td>Google LLC (Gemini API)<br><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a></td><td>United States</td><td>Questions you enter (including translated or processed forms)</td><td>Analyzing questions and verifying and refining SQL</td><td>Sent over the network when you submit a question</td><td>As set out in Google's API terms of service</td></tr>
                             <tr><td>Google LLC (Google Analytics)<br><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a></td><td>United States</td><td>Cookie identifiers, visit records, IP address</td><td>Website analytics</td><td>Sent over the network when you visit the website</td><td>2 months from collection</td></tr>
                             <tr><td>Armitage Labs OÜ (Creem)<br><a href="https://creem.io/privacy" target="_blank" rel="noopener">creem.io/privacy</a></td><td>Estonia</td><td>Email address, account identifier, selected plan</td><td>Overseas payments (Merchant of Record)</td><td>Sent over the network when you proceed with an overseas payment</td><td>As set out in Creem's Privacy Notice and applicable laws</td></tr>
+                            <tr><td>Cloudflare, Inc. (Cloudflare Turnstile)<br><a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">cloudflare.com/privacypolicy</a></td><td>United States</td><td>IP address, browser and device information</td><td>Checking for automated requests (bots)</td><td>Sent over the network when you ask without signing in</td><td>As set out in Cloudflare's Privacy Policy</td></tr>
                         </tbody>
                     </table>
                 </div>
-                <p><strong>How to refuse:</strong> If you do not want your information transferred abroad for authentication and question analysis, you may choose not to sign up or request account closure as described in Article 9; in that case you cannot use the member service. You can refuse the transfer to Google Analytics as described in Article 10 without affecting your use of the Service. You can refuse the transfer to Creem by not consenting on the checkout screen, in which case you cannot use overseas payment.</p>
+                <p><strong>How to refuse:</strong> If you do not want your information transferred abroad for authentication and question analysis, you may choose not to sign up or request account closure as described in Article 9; in that case you cannot use the member service. You can refuse the transfers for questions asked without signing in (Supabase, Google Gemini API, Cloudflare) by not asking without signing in. You can refuse the transfer to Google Analytics as described in Article 10 without affecting your use of the Service. You can refuse the transfer to Creem by not consenting on the checkout screen, in which case you cannot use overseas payment.</p>
 
                 <h2 id="pseudonymization">Article 8. Processing of Pseudonymized Information</h2>
                 <p>To improve the Service and our AI models, the Operator pseudonymizes question data and uses it under Article 28-2 of the PIPA.</p>
@@ -208,9 +212,10 @@
 
                 <h2 id="cookies">Article 10. Automatic Collection Tools and How to Refuse Them</h2>
                 <ol>
-                    <li><strong>Browser storage:</strong> authentication information that keeps you signed in, and display settings (language, display currency for amounts, whether the introduction was shown, your answer mode selection), are stored in your browser's local storage. Authentication information is deleted when you sign out. The buyer's name and mobile phone number entered on the domestic checkout screen are kept only in that member's browser so they need not be typed again; they are not sent to the Operator and are deleted when the subscription is completed or you sign out.</li>
+                    <li><strong>Browser storage:</strong> authentication information that keeps you signed in, and display settings (language, display currency for amounts, whether the introduction was shown, your answer mode selection), are stored in your browser's local storage. Authentication information is deleted when you sign out. When you ask without signing in, a temporary account's authentication information is stored in the same place; it is no longer used once you sign in or clear your browser storage. The buyer's name and mobile phone number entered on the domestic checkout screen are kept only in that member's browser so they need not be typed again; they are not sent to the Operator and are deleted when the subscription is completed or you sign out.</li>
                     <li><strong>Google sign-in:</strong> the Google sign-in button on the sign-in screen is provided by Google, which may use cookies and similar technologies to show the button and process the sign-in, under the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</li>
                     <li><strong>Analytics cookies:</strong> Google Analytics cookies are used for website analytics.</li>
+                    <li><strong>Automated-request check:</strong> when you ask without signing in, Cloudflare Turnstile processes browser and device information to check that the request comes from a person, in accordance with <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare's Privacy Policy</a>.</li>
                     <li><strong>Checkout screen:</strong> on the checkout screen, our payment service provider or Creem may use cookies and similar technologies for payment processing and fraud prevention, under their own privacy policies.</li>
                     <li>The Operator does not collect or use behavioral information for online targeted advertising and does not use advertising cookies.</li>
                 </ol>
@@ -225,7 +230,7 @@
                 <p>If you block browser storage, you will not stay signed in and cannot use the member service. Refusing analytics cookies does not affect your use of the Service.</p>
 
                 <h2 id="automated-decision">Article 11. Automated Decisions</h2>
-                <p>The Operator does not make automated decisions within the meaning of Article 37-2 of the PIPA. The AI in the Service is used to turn your questions into data queries (SQL) and show the results, and it does not make decisions that affect your rights or obligations. Daily usage limits for the free mode and monthly limits for the paid mode are applied equally to all members according to criteria announced in the Service.</p>
+                <p>The Operator does not make automated decisions within the meaning of Article 37-2 of the PIPA. The AI in the Service is used to turn your questions into data queries (SQL) and show the results, and it does not make decisions that affect your rights or obligations. Daily usage limits for the free mode, monthly limits for the paid mode, the limit on questions asked without signing in, and the automated-request check are applied equally to all users according to criteria announced in the Service.</p>
 
                 <h2 id="children">Article 12. Children's Personal Information</h2>
                 <p>Children under 14 may not sign up for the Service, and the Operator does not collect personal information from children under 14. If the Operator learns that a child under 14 has signed up, it will destroy that personal information without delay.</p>
@@ -262,8 +267,9 @@
                     <li>October 19, 2026: Added processing of pseudonymized information to improve the Service and AI (Article 8), detailed international transfer information, and supplemented required disclosures such as provision to third parties, destruction procedures, and remedies for infringement</li>
                     <li>November 20, 2026: With the introduction of the Paid Service, added purposes, items, and retention periods for payment and subscription information (including the buyer's name and mobile phone number for domestic payments), entrustment to payment service providers in Korea (PortOne, KG Inicis), and provision and international transfer to Paddle for overseas payments; added the items processed for Google sign-in, updated the usage limit and browser storage items, and removed the operator approval step</li>
                     <li>November 25, 2026: Changed the recipient of the provision and international transfer of personal information for overseas payments from Paddle (United Kingdom) to Creem (Armitage Labs OÜ, Estonia)</li>
+                    <li>December 7, 2026: With the introduction of questions asked without signing in, added the purposes, items, and retention period (30 days) for the temporary account identifier, IP address and related information, and added entrustment and international transfer to Cloudflare for checking automated requests</li>
                 </ul>
-                <p>This Privacy Policy takes effect on November 25, 2026.</p>
+                <p>This Privacy Policy takes effect on December 7, 2026.</p>
             </article>
         </div>
     </main>

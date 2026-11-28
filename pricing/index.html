@@ -62,7 +62,8 @@
             </p>
 
             <!-- Plans: limits must match the server (FREE_MAX_ROWS, PAID_MONTHLY_QUERY_LIMIT, EVENT_CREDITS, EVENT_CREDIT_DAYS) and stay the same in
-                 /pricing/, /en/pricing/, /ja/pricing/ - terms 제7조, 제8조 -->
+                 /pricing/, /en/pricing/, /ja/pricing/ - terms 제7조, 제8조. [data-guest-mode]: the question without signing in
+                 (server GUEST_*), shown only in a VITE_GUEST_MODE=on build (src/pricing.js) -->
             <div class="grid md:grid-cols-2 gap-6 mb-16">
                 <section class="pricing-plan">
                     <h2 class="text-lg font-semibold text-white">Free</h2>
@@ -73,6 +74,7 @@
                         <li>결과 표 앞 20행까지 보기</li>
                         <li>원화·달러 금액 전환</li>
                         <li><strong>정밀 답변 5회</strong> 무료 체험 (첫 질문부터 30일)</li>
+                        <li data-guest-mode class="hidden">가입 전에도 <strong>정밀 답변 1회</strong> 질문해 보기</li>
                     </ul>
                     <a href="/app/" class="pricing-cta pricing-cta-secondary">무료로 시작하기</a>
                 </section>
@@ -94,6 +96,7 @@
             <article class="legal-content">
                 <h2 id="limits">이용 한도</h2>
                 <ul>
+                    <li data-guest-mode class="hidden">로그인하지 않아도 정밀 답변으로 한 번 질문해 볼 수 있어요. 결과 표는 앞 20행까지 보이고, 더 질문하려면 로그인해야 해요. 같은 IP 주소와 하루 전체 이용량에도 한도가 있어서, 질문이 몰리면 잠시 로그인 없이 질문할 수 없을 수 있어요. 오류로 답을 드리지 못하면 질문 기회는 그대로 남아요.</li>
                     <li>Free는 하루 100회까지 질문할 수 있고, 매일 0시(한국 시간)에 초기화돼요. Pro 구독 중에는 빠른 답변도 횟수 제한 없이 쓸 수 있어요.</li>
                     <li>가입하면 계정당 한 번, 첫 질문부터 30일 동안 정밀 답변 5회를 무료로 체험할 수 있어요. 체험 중에는 결과 표 전체 보기 등 다른 유료 기능도 함께 쓸 수 있고, 5회를 다 쓰거나 30일이 지나면 Free로 돌아가요. 자동으로 결제되지 않아요.</li>
                     <li>정밀 답변의 이용 횟수는 매월 1일 0시(한국 시간)에 초기화돼요. 한도를 다 쓴 달에도 빠른 답변으로는 계속 질문할 수 있어요.</li>

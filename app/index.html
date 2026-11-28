@@ -41,6 +41,8 @@
                     </a>
                     <button id="logout-btn" type="button" class="hidden md:block text-slate-400 hover:text-white transition" data-i18n="app.logout">로그아웃</button>
                 </div>
+                <!-- Guests (signed out, VITE_GUEST_MODE): sign in instead of the account menu -->
+                <a id="guest-login" href="/login/" class="hidden shrink-0 px-4 py-1.5 rounded-full text-sm font-semibold bg-primary bg-primary-hover text-white transition" data-i18n="app.guest.login">로그인</a>
             </div>
         </div>
     </nav>
@@ -131,6 +133,10 @@
                 <p><span data-i18n="app.tier.locked">정밀 답변은 더 깊이 살펴보고 정확하게 답해요. Pro 플랜에서 쓸 수 있어요.</span>
                     <a id="tier-upsell-link" href="/pricing/" class="font-semibold text-primary whitespace-nowrap"><span data-i18n="app.tier.see-pricing">요금 보기</span> <i class="fas fa-arrow-right text-xs"></i></a></p>
             </div>
+            <!-- Guests: one question in Precise without signing in -->
+            <p id="guest-note" class="hidden mt-3 text-center text-sm text-slate-400"><i class="fas fa-circle-info mr-1"></i><span data-i18n="app.guest.note">로그인하지 않아도 정밀 답변으로 한 번 질문해 볼 수 있어요.</span><br><span id="guest-agree" class="text-xs text-slate-500"></span></p>
+            <!-- Guests: Cloudflare Turnstile shows here only when it wants the visitor to tick the box -->
+            <div id="guest-check" class="flex justify-center empty:hidden mt-3"></div>
             <!-- Example questions (src/beta/examples.js): GET /examples picked per page load (a click fills the box, no auto-send) and two Pro chips (share prices / market data, a medium and a hard one in turn per load - paid accounts get it in the box with Precise picked, free accounts get #pro-dialog), shuffled together once /examples answers; hidden after the first question on this page -->
             <div id="query-examples" class="query-examples hidden">
                 <span class="query-examples-label"><i class="fas fa-lightbulb"></i><span data-i18n="app.examples.label">이렇게 물어보세요</span></span>
@@ -145,6 +151,16 @@
                 <div class="flex justify-end gap-2 mt-6">
                     <button type="button" data-action="cancel" class="px-5 py-2 rounded-full text-sm font-semibold border border-white/15 text-white hover:bg-white/5 transition" data-i18n="app.examples.pro.dialog.cancel">취소</button>
                     <button type="button" data-action="confirm" class="px-5 py-2 rounded-full text-sm font-semibold bg-primary bg-primary-hover text-white transition" data-i18n="app.examples.pro.dialog.confirm">확인</button>
+                </div>
+            </dialog>
+
+            <!-- Guests who have asked their question: sign in to keep asking -->
+            <dialog id="guest-dialog" class="pro-dialog" aria-labelledby="guest-dialog-title">
+                <h2 id="guest-dialog-title" class="text-lg font-semibold text-white mb-3" data-i18n="app.guest.dialog.title">로그인하고 계속 질문해 보세요</h2>
+                <p class="text-sm leading-relaxed text-slate-300" data-i18n="app.guest.dialog.desc">로그인 없이 하는 질문은 한 번까지예요. 가입하면 Pro 체험으로 정밀 답변을 더 받아 보고, 빠른 답변으로 하루 100회까지 질문할 수 있어요.</p>
+                <div class="flex justify-end gap-2 mt-6">
+                    <button type="button" data-action="cancel" class="px-5 py-2 rounded-full text-sm font-semibold border border-white/15 text-white hover:bg-white/5 transition" data-i18n="app.guest.dialog.cancel">취소</button>
+                    <button type="button" data-action="confirm" class="px-5 py-2 rounded-full text-sm font-semibold bg-primary bg-primary-hover text-white transition" data-i18n="app.guest.dialog.confirm">로그인</button>
                 </div>
             </dialog>
 

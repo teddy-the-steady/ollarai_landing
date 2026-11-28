@@ -109,6 +109,17 @@
 
 ## P3. 이후 개선
 
+- [ ] **로그인 없이 질문 1회 (손님 모드)** (2026-11-28 결정): 로그아웃 상태에서 정밀 답변으로 한 번 질문해 보고, 그 뒤에는 로그인 안내. 다음날 다시 풀어주지 않음(매일 공짜 정밀 답변이 되지 않게)
+  - [x] 프론트: `VITE_GUEST_MODE=on`일 때만 켜짐. 첫 질문 때 Supabase 익명 로그인(`signInAnonymously`, 페이지만 본 방문자는 사용자 행을 만들지 않음) → `POST /query`를 `tier: "paid"`로, 이어지는 질문(`previous_history_id`) 없이. `VITE_TURNSTILE_SITE_KEY`가 있으면 `X-Turnstile-Token` 헤더. 손님은 답변 방식 전환·계정 메뉴 없이 "로그인" 버튼, 결과 표는 무료처럼 20행, 답 아래와 두 번째 질문에서 로그인 안내. 로그인·요금 안내·계정 페이지는 익명 세션을 로그아웃 상태로 취급. `/examples`는 토큰 없이 호출
+  - [x] 서버(`service_pipeline`, 2026-11-28): JWT `is_anonymous` = 손님(`users.is_guest`, 앱 DB 마이그레이션 0015 `guest_questions`). 승인 상태로, Pro 체험 지급 없음, 구독 API는 403. `/me`에 `is_guest`·`guest_left`. `/query`는 늘 정밀 답변, 손님당 1회(결과가 없으면 돌려줌), 이어지는 질문 없음, 결과 표 20행. 다 쓰면 429 `guest_used`, IP당 하루 10회(`GUEST_IP_DAILY_LIMIT`)나 손님 전체 하루 500회(`GUEST_DAILY_QUERY_LIMIT`, 0이면 손님 질문 끔)에 걸리면 429 `guest_busy`. `TURNSTILE_SECRET_KEY`가 있으면 토큰 확인. CORS에 `X-Turnstile-Token` 허용. 30일 지난 손님은 매일 정리 작업이 삭제(`GUEST_RETENTION_DAYS`). 차트(`/history/{id}/chart`)와 전체 행은 무료 계정처럼 막힘
+  - [ ] 켜는 순서: ① 앱 DB 마이그레이션 `python src/app_db/migrations/0015_guest_questions.py` ② 서버 배포 ③ Supabase > Auth > "Allow anonymous sign-ins" 켜기, 익명 로그인 IP 제한(Rate Limits) 확인 ④ (선택) Turnstile 사이트 만들고 서버 `.env`에 `TURNSTILE_SECRET_KEY`, 랜딩에 `VITE_TURNSTILE_SITE_KEY` ⑤ 랜딩 `VITE_GUEST_MODE=on`으로 빌드·배포. ③을 ②보다 먼저 하면 안 됨(익명 사용자가 이전 서버에서 Pro 체험·무료 100회를 받음)
+  - [ ] Supabase 익명 사용자 정리: Supabase SQL(pg_cron)로 `DELETE FROM auth.users WHERE is_anonymous AND created_at < now() - interval '30 days'` 매일 실행 (앱 DB 쪽은 위 정리 작업이 함)
+  - [ ] 원가와 상한: 정밀 답변의 유료 호출은 judge 1회(Gemini 2.5 Flash, 사고 512). 측정값 $0.0028/회(`judge_llm_handle` docstring) ≈ 4원, 시세 질문은 DDL이 7.5k → 11k 토큰이라 ≈ 6원, 여러 질문으로 나뉘면 부분마다 judge라 2~3배. 나머지 LLM은 자체 호스팅 Qwen(건당 비용 없음, 대신 GPU 처리량). 손님 전체 하루 상한 500회로 시작하면 하루 최대 약 3천 원(최악 6천 원), 한 달 최악 약 18만 원
+  - [x] 처리방침 2026-12-07 개정 (ko/en/ja, 11/25판은 `/privacy/2026-11-25/`에 보관): 임시 계정 식별자·접속 IP 주소 등 처리 목적·항목·보유 기간(30일), Supabase 임시 계정 발급, Cloudflare Turnstile 위탁·국외 이전(미국), 브라우저 저장소·자동화된 요청 확인, 제11조 한도 문구. 요금 안내(ko/en/ja) Free 플랜·이용 한도의 손님 안내는 `data-guest-mode`라 `VITE_GUEST_MODE=on` 빌드에서만 보임
+  - [x] 약관 2026-12-07 개정 (ko/en/ja, 11/25판은 `/terms/2026-11-25/`에 보관): 비회원 정의(제2조), 질문 제출로 약관 적용·화면에 약관 링크(제5조, 앱 `#guest-agree`), 이용 범위·한도·유료 방식 체험(제7조), 비회원 이용 제한(제18조), 한도 회피 금지(제19조). 이용자에게 불리한 변경이 아니라 7일 공지(약관 제3조)
+  - [ ] **약관·처리방침 게시: 2026-11-30까지 배포** (시행 7일 전 공지, 약관 제3조·처리방침 제16조). 손님 모드는 12/7 이후에 켜기
+  - [ ] 손님 질문 중 예시 칩: `/examples`는 빠른 답변으로 검증한 질문이라 정밀 답변에서는 가끔 안내만 나옴(11/25에 56개 중 5개). 손님 전환율과 함께 지켜보기
+
 - [ ] **Pro 기획(스크리닝 중심)**: 방향, 구현 계획, 단계별 TODO는 [PRO_PLAN.md](PRO_PLAN.md)
 
 - [ ] **회원 탈퇴 버튼**: 지금은 이메일 요청으로만 탈퇴 가능(약관 제18조, 처리방침 제9조). `/account/`에 셀프 탈퇴 추가

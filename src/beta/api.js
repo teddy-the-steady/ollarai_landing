@@ -17,6 +17,66 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 export const LOGIN_PATH = '/login/';
 export const APP_PATH = '/app/';
 
+// Guest mode: someone signed out may ask one question in Precise without signing in. The first
+// question signs this browser in as an anonymous Supabase user (JWT is_anonymous = true), and the
+// API holds the guest limits (one question per guest, per IP per day, every guest per day). Off
+// until the API supports guests - an anonymous token would otherwise be taken for a free account.
+export const GUEST_MODE = import.meta.env.VITE_GUEST_MODE === 'on';
+
+// A signed-in member, not a guest's anonymous session
+export const isMemberSession = (session) => !!session && !session.user?.is_anonymous;
+
+// The anonymous session a guest's question is asked with, signing in as one on the first question
+// (not on page load: a visitor who only looks around leaves no user behind).
+export async function guestSession() {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) return session;
+    const { data, error } = await supabase.auth.signInAnonymously();
+    if (error) throw new ApiError(error.status === 429 ? 429 : 0, { code: GUEST_BUSY });
+    return data.session;
+}
+
+// 429 detail.code of a guest's /query: this guest has asked its question / too many guests right now
+// (this IP's daily cap or every guest's daily cap).
+export const GUEST_USED = 'guest_used';
+export const GUEST_BUSY = 'guest_busy';
+
+// Cloudflare Turnstile site key (optional): a guest's question then carries a token in
+// X-Turnstile-Token, which the API checks with the secret key before running it.
+const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
+let turnstileLoad = null;
+
+function loadTurnstile() {
+    turnstileLoad ??= new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.async = true;
+        script.onload = () => resolve(window.turnstile);
+        script.onerror = () => { turnstileLoad = null; reject(new ApiError(0, 'network')); };
+        document.head.appendChild(script);
+    });
+    return turnstileLoad;
+}
+
+// A fresh single-use token (null without a site key). The widget stays out of sight unless
+// Cloudflare wants the visitor to tick the box, shown in `container` then.
+export async function turnstileToken(container) {
+    if (!TURNSTILE_SITE_KEY) return null;
+    const turnstile = await loadTurnstile();
+    return new Promise((resolve, reject) => {
+        const box = document.createElement('div');
+        container.appendChild(box);
+        const done = (fn) => (value) => { turnstile.remove(id); box.remove(); fn(value); };
+        const id = turnstile.render(box, {
+            sitekey: TURNSTILE_SITE_KEY,
+            appearance: 'interaction-only',
+            callback: done(resolve),
+            'error-callback': done(() => reject(new ApiError(0, 'network'))),
+            'expired-callback': done(() => reject(new ApiError(0, 'network'))),
+        });
+    });
+}
+
 // 401 detail.code when a newer sign-in of the same account (on another device) pushed this
 // session out - the API allows a few sign-ins at once (service_pipeline/auth.py MAX_ACTIVE_SESSIONS).
 export const SESSION_REVOKED = 'session_revoked';
@@ -50,18 +110,20 @@ export class ApiError extends Error {
     }
 }
 
-// Calls the pipeline API with the current session's access token.
-export async function api(path, { method = 'GET', body } = {}) {
+// Calls the pipeline API with the current session's access token (auth: false for the endpoints
+// that need no sign-in, such as /examples - asked with no token by a guest who hasn't asked yet).
+export async function api(path, { method = 'GET', body, headers, auth = true } = {}) {
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) throw new ApiError(401, 'Not signed in');
+    if (auth && !session) throw new ApiError(401, 'Not signed in');
 
     let res;
     try {
         res = await fetch(API_URL + path, {
             method,
             headers: {
-                Authorization: `Bearer ${session.access_token}`,
+                ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
                 ...(body ? { 'Content-Type': 'application/json' } : {}),
+                ...headers,
             },
             body: body ? JSON.stringify(body) : undefined,
         });

@@ -1,6 +1,6 @@
 import './style.css';
 import './theme.js';
-import { supabase, APP_PATH, LOGIN_PATH } from './beta/api.js';
+import { supabase, APP_PATH, LOGIN_PATH, isMemberSession } from './beta/api.js';
 import { lang, t, applyI18n, langSwitch, sitePath } from './beta/i18n.js';
 
 document.title = t('login.page-title');
@@ -43,9 +43,10 @@ const googleError = hashParams.get('google_error');
 const googleReturned = googleCredential !== null || googleError !== null;
 if (googleReturned) history.replaceState(null, '', window.location.pathname + window.location.search);
 
-// Already signed in -> straight to the app (except a recovery session, which still needs the new password)
+// Already signed in -> straight to the app (except a recovery session, which still needs the new password).
+// A guest's anonymous session stays here to sign in: signing in replaces it.
 supabase.auth.getSession().then(({ data: { session } }) => {
-    if (session && !recovering && mode !== 'reset') window.location.replace(APP_PATH);
+    if (isMemberSession(session) && !recovering && mode !== 'reset') window.location.replace(APP_PATH);
 });
 supabase.auth.onAuthStateChange(event => {
     if (event === 'PASSWORD_RECOVERY' && mode !== 'reset') setMode('reset');

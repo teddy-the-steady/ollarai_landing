@@ -2,7 +2,10 @@ import './style.css';
 import './theme.js';
 import { polyfillCountryFlagEmojis } from 'country-flag-emoji-polyfill';
 import flagFontUrl from 'country-flag-emoji-polyfill/dist/TwemojiCountryFlags.woff2?url';
-import { supabase, api, ApiError, signOut, LOGIN_PATH, loginUrl } from './beta/api.js';
+import {
+    supabase, api, ApiError, signOut, LOGIN_PATH, loginUrl,
+    GUEST_MODE, GUEST_USED, GUEST_BUSY, isMemberSession, guestSession, turnstileToken,
+} from './beta/api.js';
 import { VIEW_CURRENCIES, moneyCell, hasToggle } from './beta/money.js';
 import { createFormatter, shownColumns } from './beta/display.js';
 import { lang, locale, t, applyI18n, sitePath } from './beta/i18n.js';
@@ -42,6 +45,43 @@ function storageSet(key, value) {
     try { localStorage.setItem(key, value); } catch { /* storage blocked */ }
 }
 
+// ---------- guest ----------
+// Signed out with VITE_GUEST_MODE on: one question in Precise without signing in (src/beta/api.js
+// GUEST_MODE). Before it there's no session - me is the stand-in below; the question signs in as an
+// anonymous user, whose /me says is_guest and guest_left. Asking again opens #guest-dialog.
+
+const GUEST_ME = { is_guest: true, status: 'approved', tier: 'free', guest_left: 1 };
+const isGuest = () => !!me?.is_guest;
+const guestLeft = () => isGuest() && me.guest_left > 0;
+const guestLoginUrl = () => `${LOGIN_PATH}?lang=${lang}`;
+
+const guestDialog = document.getElementById('guest-dialog');
+guestDialog.querySelector('[data-action="cancel"]').addEventListener('click', () => guestDialog.close());
+guestDialog.querySelector('[data-action="confirm"]').addEventListener('click', () => {
+    window.location.href = guestLoginUrl();
+});
+guestDialog.addEventListener('click', (e) => {
+    if (e.target === guestDialog) guestDialog.close();
+});
+document.getElementById('guest-login').href = guestLoginUrl();
+// Terms 제5조: a non-member's question is under the terms and the privacy policy, linked where it's asked
+document.getElementById('guest-agree').innerHTML = t('app.guest.agree', { terms: sitePath('/terms/'), privacy: sitePath('/privacy/') });
+
+// Under the guest's answer: sign in to keep asking
+function guestCta() {
+    const box = el('div', 'tier-upsell');
+    box.appendChild(el('i', 'fas fa-circle-info mt-0.5'));
+    const p = el('p', null, t('app.guest.cta') + ' ');
+    const link = el('a', 'font-semibold text-primary whitespace-nowrap');
+    link.href = guestLoginUrl();
+    link.appendChild(el('span', null, t('app.guest.cta.link')));
+    link.append(' ');
+    link.appendChild(el('i', 'fas fa-arrow-right text-xs'));
+    p.appendChild(link);
+    box.appendChild(p);
+    return box;
+}
+
 // ---------- account ----------
 
 // Free accounts see how many questions are left today from 80% of the daily cap on
@@ -49,7 +89,12 @@ const FREE_WARN_RATIO = 0.8;
 const shortDate = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
 
 function renderAccount() {
-    document.getElementById('account').classList.replace('hidden', 'flex');
+    const guest = isGuest();
+    const account = document.getElementById('account');
+    account.classList.toggle('hidden', guest);
+    account.classList.toggle('flex', !guest);
+    document.getElementById('guest-login').classList.toggle('hidden', !guest);
+    document.getElementById('guest-note').classList.toggle('hidden', !guestLeft());
     const emailEl = document.getElementById('account-email');
     emailEl.textContent = me.email || '';
     emailEl.classList.toggle('md:inline', !!me.email);
@@ -63,7 +108,12 @@ function renderAccount() {
     let badgeText = null;
     let badgeShort = null;
     let badgeLink = null;
-    if (isPaid && me.paid_source === 'event' && me.event) {
+    if (guest) {
+        if (guestLeft()) {
+            badgeText = t('app.guest.badge');
+            badgeShort = t('app.guest.badge.short');
+        }
+    } else if (isPaid && me.paid_source === 'event' && me.event) {
         const n = Math.max(0, me.event.total - me.event.used).toLocaleString(locale);
         badgeText = t('app.usage.event', { n, date: shortDate.format(new Date(me.event.expires_at)) });
         badgeShort = t('app.usage.event.short', { n });
@@ -91,8 +141,9 @@ function renderAccount() {
     else badge.removeAttribute('href');
     badge.classList.toggle('hover:text-white', !!badgeLink);
 
-    document.getElementById('tier-toggle').classList.toggle('hidden', me.status !== 'approved');
-    tierHelp.classList.toggle('hidden', me.status !== 'approved');
+    // Guests ask in Precise only: no toggle
+    document.getElementById('tier-toggle').classList.toggle('hidden', me.status !== 'approved' || guest);
+    tierHelp.classList.toggle('hidden', me.status !== 'approved' || guest);
     document.querySelector('#tier-toggle .tier-lock').classList.toggle('hidden', isPaid);
     if (isPaid) tierUpsell.classList.add('hidden');
     renderTierToggle();
@@ -109,6 +160,7 @@ document.getElementById('tier-upsell-link').href = sitePath('/pricing/');
 
 // The tier sent with /query: null lets the server use the account's tier
 function selectedTier() {
+    if (isGuest()) return 'paid';
     if (me?.tier !== 'paid') return null;
     return storageGet(TIER_KEY) === 'free' ? 'free' : 'paid';
 }
@@ -158,7 +210,13 @@ function routeByStatus() {
 }
 
 async function loadMe() {
+    const { data: { session } } = await supabase.auth.getSession();
     me = await api('/me');
+    // A guest's anonymous user, whatever /me says: never the account menu or a free account's 100 a day
+    if (session?.user?.is_anonymous) {
+        me.is_guest = true;
+        me.guest_left ??= 0;
+    }
     renderAccount();
     return me;
 }
@@ -173,9 +231,18 @@ function handleAuthError(error) {
 
 async function init() {
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) {
-        window.location.replace(LOGIN_PATH);
-        return;
+    if (!isMemberSession(session)) {
+        if (!GUEST_MODE) {
+            window.location.replace(LOGIN_PATH);
+            return;
+        }
+        // A guest who hasn't asked yet: no session until the question (an anonymous one goes on to /me)
+        if (!session) {
+            me = { ...GUEST_ME };
+            renderAccount();
+            showView('query');
+            return;
+        }
     }
 
     showView('loading');
@@ -269,6 +336,8 @@ function errorMessage(error) {
         case 0: return t('app.err.network');
         case 403: return t('app.err.paid-unavailable');
         case 429:
+            if (error.detail?.code === GUEST_USED) return t('app.err.guest-used');
+            if (error.detail?.code === GUEST_BUSY) return t('app.err.guest-busy');
             if (error.detail?.monthly_limit) {
                 return t('app.err.monthly-limit', { limit: error.detail.monthly_limit.toLocaleString(locale) });
             }
@@ -329,12 +398,13 @@ const proChips = proExampleQuestions(lang).map(proQuestion => {
     proChip.appendChild(el('span', null, proQuestion));
     proChip.addEventListener('click', () => {
         if (busy) return;
-        if (!isPaidAccount()) {
-            proDialog.showModal();
+        // A guest with the question left asks it in Precise anyway; one without signs in
+        if (!isPaidAccount() && !guestLeft()) {
+            (isGuest() ? guestDialog : proDialog).showModal();
             return;
         }
         // Like the other chips it only fills the box, and switches the answer mode to Precise
-        storageSet(TIER_KEY, 'paid');
+        if (!isGuest()) storageSet(TIER_KEY, 'paid');
         renderTierToggle();
         queryInput.value = proQuestion;
         questionSource = 'example';
@@ -390,6 +460,10 @@ queryForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const question = queryInput.value.trim();
     if (!question || busy) return;
+    if (isGuest() && !guestLeft()) {
+        guestDialog.showModal();
+        return;
+    }
     const source = questionSource;
     questionSource = 'typed';
     ask(question, selectedTier(), true, source);
@@ -418,11 +492,24 @@ async function ask(question, tier, fromInput = false, source = 'typed', followUp
 
     try {
         // auto: the server reads the language (any Hangul = ko) - 'ko' sent English / Japanese through Korean MT
-        const previous = previousHistoryId(source, followUp);
-        const response = await api('/query', { method: 'POST', body: {
+        // A guest's question: signed in as an anonymous user first, with a Turnstile token when set up.
+        // No follow-up - it has just the one question.
+        let headers;
+        if (isGuest()) {
+            await guestSession();
+            const token = await turnstileToken(document.getElementById('guest-check'));
+            if (token) headers = { 'X-Turnstile-Token': token };
+        }
+        const previous = isGuest() ? null : previousHistoryId(source, followUp);
+        const response = await api('/query', { method: 'POST', headers, body: {
             question, language: 'auto', source, ...(tier ? { tier } : {}),
             ...(previous != null ? { previous_history_id: previous } : {}),
         } });
+        // Until /me (below) says otherwise: a question without a result is given back by the server
+        if (isGuest()) {
+            me.guest_left = 0;
+            renderAccount();
+        }
         card.showResponse(response, response.history_id, true);
         if (response.history_id != null) lastAnswer = { id: response.history_id, at: Date.now() };
         if (fromInput) {
@@ -439,6 +526,11 @@ async function ask(question, tier, fromInput = false, source = 'typed', followUp
         }
         console.error(error);
         card.showError(errorMessage(error));
+        if (isGuest() && error instanceof ApiError && error.detail?.code === GUEST_USED) {
+            me.guest_left = 0;
+            renderAccount();
+            guestDialog.showModal();
+        }
     } finally {
         setBusy(false);
         loadMe().catch(() => {});
@@ -503,8 +595,10 @@ function createResultCard(question, createdAt = new Date()) {
                     ? (key) => api(`/history/${historyId}/chart?part=${i}&key=${encodeURIComponent(key)}`) : null;
                 body.appendChild(renderPart(part, response.is_multi_query, loadAll, loadSummary, loadChart));
             });
+            // A guest's answer: sign in to keep asking.
             // A follow-up is asked again as the question it was answered as (it stands alone).
-            if (live && response.tier === 'free') {
+            if (live && isGuest()) body.appendChild(guestCta());
+            else if (live && response.tier === 'free') {
                 body.appendChild(retryPrecise(response.follow_up?.rewritten ? response.follow_up.question_used : question));
             }
         },

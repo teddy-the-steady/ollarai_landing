@@ -11,6 +11,11 @@ import { issueBillingKey, readRedirect } from './beta/portone.js';
 //   mobile the window takes over the page and comes back here with ?billingKey= (or ?code=).
 // Either way a signed-out visitor goes to sign in first.
 
+// The question without signing in (src/beta/api.js GUEST_MODE): its lines show only in a build that offers it
+if (import.meta.env.VITE_GUEST_MODE === 'on') {
+    document.querySelectorAll('[data-guest-mode]').forEach(node => node.classList.remove('hidden'));
+}
+
 const button = document.getElementById('subscribe-btn');
 const dialog = document.getElementById('subscribe-dialog');
 const lang = document.documentElement.lang;
@@ -31,10 +36,11 @@ async function loadApi() {
 }
 
 async function signedInMember() {
-    const { supabase, api, ApiError, LOGIN_PATH, SESSION_REVOKED } = await loadApi();
+    const { supabase, api, ApiError, LOGIN_PATH, SESSION_REVOKED, isMemberSession } = await loadApi();
     const { data } = await supabase.auth.getSession();
     const toLogin = () => { window.location.href = `${LOGIN_PATH}?lang=${lang}`; return null; };
-    if (!data.session) return toLogin();
+    // A guest (anonymous session) signs in first, like someone signed out
+    if (!isMemberSession(data.session)) return toLogin();
     try {
         return await api('/me');
     } catch (error) {

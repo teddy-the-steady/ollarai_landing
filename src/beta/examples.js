@@ -12,7 +12,7 @@ const SHOWN = 4;
 
 // One question from each of SHOWN random groups, in group order; [] when the server has none
 export async function exampleQuestions(lang) {
-    const groups = await api(`/examples?lang=${lang}`).then(data => data?.groups || {}).catch(() => ({}));
+    const groups = await api(`/examples?lang=${lang}`, { auth: false }).then(data => data?.groups || {}).catch(() => ({}));
     const lists = Object.values(groups).filter(questions => questions?.length);
     while (lists.length > SHOWN) lists.splice(Math.floor(Math.random() * lists.length), 1);
     // A chip ends with "?" or no mark: older nights' wordings may still end with "." / "。"

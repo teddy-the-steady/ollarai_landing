@@ -1,6 +1,6 @@
 import './style.css';
 import './theme.js';
-import { supabase, api, ApiError, signOut, LOGIN_PATH, loginUrl } from './beta/api.js';
+import { supabase, api, ApiError, signOut, LOGIN_PATH, loginUrl, isMemberSession } from './beta/api.js';
 import { lang, LANGS, setLang, locale, t, applyI18n, sitePath } from './beta/i18n.js';
 import { themeChoice, setTheme } from './theme.js';
 
@@ -292,7 +292,8 @@ async function load() {
 
 async function init() {
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) {
+    // A guest (anonymous session) has no account page
+    if (!isMemberSession(session)) {
         window.location.replace(LOGIN_PATH);
         return;
     }
