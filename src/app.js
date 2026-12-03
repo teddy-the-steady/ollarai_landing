@@ -318,7 +318,7 @@ async function loadHistory() {
 
 function historyCard(item) {
     const card = createResultCard(item.question, item.created_at);
-    if (item.status === 200 && item.response) card.showResponse(item.response, item.id);
+    if (item.status === 200 && item.response) card.showResponse(item.response, item.id, false, item.feedback);
     else {
         card.showError(errorMessage(new ApiError(item.status, item.error)));
     }
@@ -578,8 +578,9 @@ function createResultCard(question, createdAt = new Date()) {
 
     return {
         el: root,
-        // live: just asked on this page (not history), so it may offer a Precise retry
-        showResponse(response, historyId = response.history_id, live = false) {
+        // live: just asked on this page (not history), so it may offer a Precise retry;
+        // feedback: the rating already given (history), 1 / -1
+        showResponse(response, historyId = response.history_id, live = false, feedback = null) {
             clearInterval(timer);
             // Mark which path (Quick / Precise) produced this answer
             if (TIER_LABEL[response.tier]) {
@@ -601,6 +602,7 @@ function createResultCard(question, createdAt = new Date()) {
             else if (live && response.tier === 'free') {
                 body.appendChild(retryPrecise(response.follow_up?.rewritten ? response.follow_up.question_used : question));
             }
+            if (historyId != null) body.appendChild(feedbackBar(historyId, feedback));
         },
         showError(message) {
             clearInterval(timer);
@@ -630,6 +632,107 @@ function retryPrecise(question) {
         resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     return btn;
+}
+
+// Under an answer: 도움이 됐나요? 👍 👎 (POST /history/{id}/feedback). A thumb is saved on the
+// click; 👎 then opens a reason and an optional comment, sent with the same rating. Clicking
+// the chosen thumb again takes the rating back.
+const FEEDBACK_REASONS = ['wrong_numbers', 'misread', 'no_data', 'other'];
+
+function feedbackBar(historyId, initial) {
+    const wrap = el('div', 'feedback');
+    const row = el('div', 'feedback-row');
+    row.appendChild(el('span', null, t('feedback.ask')));
+    let current = initial ?? null;
+    let detail = null;
+    const thumb = (rating, icon, label) => {
+        const btn = el('button', 'feedback-thumb');
+        btn.type = 'button';
+        btn.title = label;
+        btn.setAttribute('aria-label', label);
+        btn.appendChild(el('i', `fas ${icon}`));
+        btn.addEventListener('click', () => choose(rating === current ? null : rating));
+        row.appendChild(btn);
+        return btn;
+    };
+    const up = thumb(1, 'fa-thumbs-up', t('feedback.up'));
+    const down = thumb(-1, 'fa-thumbs-down', t('feedback.down'));
+    const status = el('span', 'feedback-status');
+    row.appendChild(status);
+    wrap.appendChild(row);
+
+    const paint = () => {
+        up.classList.toggle('is-on', current === 1);
+        down.classList.toggle('is-on', current === -1);
+        up.setAttribute('aria-pressed', String(current === 1));
+        down.setAttribute('aria-pressed', String(current === -1));
+    };
+    paint();
+
+    const send = (body) => api(`/history/${historyId}/feedback`, { method: 'POST', body });
+
+    async function choose(rating) {
+        const before = current;
+        current = rating;
+        paint();
+        detail?.remove();
+        detail = null;
+        status.textContent = '';
+        try {
+            await send({ rating });
+        } catch (error) {
+            if (handleAuthError(error)) return;
+            current = before;
+            paint();
+            status.textContent = t('feedback.failed');
+            return;
+        }
+        if (rating === 1) status.textContent = t('feedback.thanks');
+        if (rating === -1) wrap.appendChild(detail = feedbackDetail());
+    }
+
+    function feedbackDetail() {
+        const box = el('div', 'feedback-detail');
+        box.appendChild(el('p', 'feedback-detail-title', t('feedback.reason.ask')));
+        const chips = el('div', 'clarify-options');
+        let reason = null;
+        const chipEls = FEEDBACK_REASONS.map(key => {
+            const chip = el('button', 'clarify-option', t(`feedback.reason.${key}`));
+            chip.type = 'button';
+            chip.addEventListener('click', () => {
+                reason = reason === key ? null : key;
+                chipEls.forEach((c, i) => c.classList.toggle('is-on', FEEDBACK_REASONS[i] === reason));
+            });
+            chips.appendChild(chip);
+            return chip;
+        });
+        box.appendChild(chips);
+        const comment = el('textarea', 'feedback-comment');
+        comment.rows = 2;
+        comment.maxLength = 1000;
+        comment.placeholder = t('feedback.comment');
+        box.appendChild(comment);
+        const submit = el('button', 'feedback-submit', t('feedback.submit'));
+        submit.type = 'button';
+        submit.addEventListener('click', async () => {
+            submit.disabled = true;
+            try {
+                await send({ rating: -1, reason, comment: comment.value.trim() || null });
+            } catch (error) {
+                if (handleAuthError(error)) return;
+                submit.disabled = false;
+                status.textContent = t('feedback.failed');
+                return;
+            }
+            box.remove();
+            detail = null;
+            status.textContent = t('feedback.thanks');
+        });
+        box.appendChild(submit);
+        return box;
+    }
+
+    return wrap;
 }
 
 function notice(message, kind = 'info') {

@@ -848,6 +848,59 @@ html[lang="ja"] body {
     border-color: rgba(116, 210, 78, 0.35);
 }
 
+/* Feedback under an answer: thumbs, then (on 👎) a reason and a comment */
+.feedback { display: flex; flex-direction: column; gap: 0.75rem; padding-top: 0.25rem; }
+.feedback-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.8125rem; color: rgb(var(--c-slate-500)); }
+.feedback-thumb {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    color: rgb(var(--c-slate-500));
+    border: 1px solid rgb(var(--c-white) / 0.1);
+    transition: color 0.2s, background-color 0.2s, border-color 0.2s;
+}
+.feedback-thumb:hover { color: rgb(var(--c-slate-200)); border-color: rgb(var(--c-white) / 0.25); }
+.feedback-thumb.is-on { color: var(--brand-text); background: rgba(116, 210, 78, 0.12); border-color: rgba(116, 210, 78, 0.35); }
+.feedback-status { font-size: 0.75rem; color: rgb(var(--c-slate-400)); }
+.feedback-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    padding: 0.875rem 1rem;
+    border-radius: 0.75rem;
+    background: rgb(var(--c-white) / 0.03);
+    border: 1px solid rgb(var(--c-white) / 0.08);
+}
+.feedback-detail-title { font-size: 0.8125rem; color: rgb(var(--c-slate-300)); }
+.clarify-option.is-on { color: rgb(var(--c-white)); background: rgba(116, 210, 78, 0.12); border-color: rgba(116, 210, 78, 0.35); }
+.feedback-comment {
+    width: 100%;
+    resize: vertical;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.8125rem;
+    color: rgb(var(--c-slate-200));
+    background: rgb(var(--c-white) / 0.04);
+    border: 1px solid rgb(var(--c-white) / 0.1);
+}
+.feedback-comment:focus { outline: none; border-color: rgba(116, 210, 78, 0.45); }
+.feedback-submit {
+    align-self: flex-end;
+    padding: 0.4rem 1rem;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--brand-text);
+    border: 1px solid rgba(116, 210, 78, 0.35);
+    transition: background-color 0.2s;
+}
+.feedback-submit:hover { background: rgba(116, 210, 78, 0.12); }
+.feedback-submit:disabled { opacity: 0.5; }
+
 /* Result rows by account tier: blurred rows held back from free accounts, paid "more rows" */
 .result-table tr.is-locked td {
     filter: blur(5px);

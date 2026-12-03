@@ -59,7 +59,7 @@
                 <div class="legal-summary">
                     <p class="legal-summary-title">At a glance</p>
                     <dl>
-                        <div><dt>What we collect</dt><dd>Email, password (encrypted), Google account information (if you sign in with Google), questions and query history, access logs, payment and subscription information (if you use the Paid Service), a temporary account identifier (if you ask without signing in)</dd></div>
+                        <div><dt>What we collect</dt><dd>Email, password (encrypted), Google account information (if you sign in with Google), questions and query history, ratings and comments on answers (if you leave them), access logs, payment and subscription information (if you use the Paid Service), a temporary account identifier (if you ask without signing in)</dd></div>
                         <div><dt>Why</dt><dd>Account management, answering your questions, payments for the Paid Service, improving the Service and our AI</dd></div>
                         <div><dt>Sharing with third parties</dt><dd>Creem (overseas payments only)</dd></div>
                         <div><dt>Processors</dt><dd>Supabase, Amazon Web Services, Google, Cloudflare, PortOne, KG Inicis</dd></div>
@@ -74,7 +74,7 @@
                     <li><strong>Account registration and management:</strong> identifying members, email verification, managing usage limits, and processing account closure</li>
                     <li><strong>Providing the Service:</strong> analyzing questions, generating data queries (SQL), and providing query results (including questions asked without signing in)</li>
                     <li><strong>Payments for the Paid Service:</strong> subscription and recurring payments, handling withdrawals and refunds, payment-related notices and support, and preventing fraudulent payments</li>
-                    <li><strong>Improving the Service and our AI:</strong> analyzing errors, improving retrieval-augmented generation (RAG) data, and training and evaluating AI models (using pseudonymized data under Article 8)</li>
+                    <li><strong>Improving the Service and our AI:</strong> analyzing errors, reviewing ratings and comments left on answers, improving retrieval-augmented generation (RAG) data, and training and evaluating AI models (using pseudonymized data under Article 8)</li>
                     <li><strong>Preventing misuse:</strong> detecting and blocking abnormal access and excessive requests, limiting the number of questions asked without signing in, and blocking automated requests (bots)</li>
                     <li><strong>Notifying pre-registered users:</strong> sending news about the launch and beta opening</li>
                     <li><strong>Website analytics:</strong> understanding traffic and improving the website</li>
@@ -91,6 +91,7 @@
                             <tr><td>Google sign-in (required if chosen)</td><td>Email address, name, profile picture, Google account identifier</td><td>Received from Google</td></tr>
                             <tr><td>Using the Service (required)</td><td>Questions you enter, SQL and query results generated from them, answer mode (free/paid), usage counts (daily for the free mode, monthly for the paid mode), last access time, IP address</td><td>Generated or collected while you use the Service</td></tr>
                             <tr><td>Asking without signing in (required to use it)</td><td>Temporary account identifier, the question you enter, SQL and query results generated from it, time of the question, IP address, and browser and device information for the automated-request check</td><td>Generated or collected while you use the Service (the automated-request check through Cloudflare)</td></tr>
+                            <tr><td>Rating an answer (optional)</td><td>Your rating of an answer (helpful / not helpful), the reason it fell short, a comment you enter, time of the rating</td><td>Rating buttons and comment field under an answer</td></tr>
                             <tr><td>Domestic payments (required for the Paid Service)</td><td>Buyer's name, mobile phone number, order number, payment amount and time, payment status, card issuer, partially masked card number, billing key for recurring payments, subscription information (plan, start date, next billing date, cancellation time)</td><td>Entered on the checkout screen or collected through our payment service provider</td></tr>
                             <tr><td>Overseas payments (required for the Paid Service)</td><td>Creem customer and subscription identifiers, order number, payment amount, currency and time, payment status, country, subscription information (plan, start date, next billing date, cancellation time)</td><td>Received from Creem</td></tr>
                             <tr><td>Pre-registration (optional)</td><td>Email address, registration date and time, selected language</td><td>Pre-registration form on the website</td></tr>
@@ -100,7 +101,7 @@
                 </div>
                 <ul>
                     <li>Passwords are stored with one-way encryption by our authentication provider (Supabase), and the Operator cannot see the original password.</li>
-                    <li>Please do not enter your own or anyone else's personal information (such as names, phone numbers, or account numbers) in the question field. Questions you enter are processed for the purposes in Article 1.</li>
+                    <li>Please do not enter your own or anyone else's personal information (such as names, phone numbers, or account numbers) in the question field or the comment field under an answer. Questions and comments you enter are processed for the purposes in Article 1.</li>
                     <li>Payment method details such as the full card number, expiry date, and CVC are processed directly by our payment service provider or Creem, and the Operator does not store them.</li>
                     <li>For domestic payments, the buyer's name and mobile phone number are required by the payment service provider for card payments. They are entered on the checkout screen and passed to PortOne. The Operator does not store them on its servers; when requesting each monthly recurring payment, it retrieves them from the payment service provider and uses them only for that payment request.</li>
                     <li>For overseas payments, information that Creem collects directly on its checkout screen as the Merchant of Record (such as your name, email address, payment method, and billing country and postal code) is handled under the <a href="https://creem.io/privacy" target="_blank" rel="noopener">Creem Privacy Notice</a>.</li>
@@ -116,8 +117,8 @@
                         </thead>
                         <tbody>
                             <tr><td>Account information (email, account identifier, usage tier)</td><td>Until account closure</td><td>Performance of the service agreement</td></tr>
-                            <tr><td>Questions, query history, access logs</td><td>180 days from collection</td><td>Performance of the service agreement, error analysis, and misuse prevention</td></tr>
-                            <tr><td>Records of a question asked without signing in (temporary account identifier, question and query history, IP address)</td><td>30 days from creation</td><td>Providing the Service and misuse prevention</td></tr>
+                            <tr><td>Questions, query history, ratings and comments on answers, access logs</td><td>180 days from collection</td><td>Performance of the service agreement, error analysis, and misuse prevention</td></tr>
+                            <tr><td>Records of a question asked without signing in (temporary account identifier, question and query history, ratings and comments on answers, IP address)</td><td>30 days from creation</td><td>Providing the Service and misuse prevention</td></tr>
                             <tr><td>Billing key for recurring payments, buyer's name and mobile phone number (domestic payments), subscription information</td><td>Until the subscription is cancelled or the account is closed</td><td>Performance of the service agreement</td></tr>
                             <tr><td>Records of contracts and withdrawals</td><td>5 years</td><td>Article 6 of the Act on the Consumer Protection in Electronic Commerce</td></tr>
                             <tr><td>Records of payments and supply of goods or services</td><td>5 years</td><td>Article 6 of the Act on the Consumer Protection in Electronic Commerce</td></tr>
@@ -191,7 +192,7 @@
                 <p>To improve the Service and our AI models, the Operator pseudonymizes question data and uses it under Article 28-2 of the PIPA.</p>
                 <ul>
                     <li><strong>Purpose:</strong> technology development and research, such as improving retrieval-augmented generation (RAG) data and training and evaluating AI models</li>
-                    <li><strong>Items:</strong> questions you enter, and the SQL and processing results generated from them</li>
+                    <li><strong>Items:</strong> questions you enter, the SQL and processing results generated from them, and ratings and comments left on answers</li>
                     <li><strong>Pseudonymization method:</strong> information that can identify you, such as your email address, account identifier, and IP address, is deleted so the data cannot be linked to your account. If a question appears to contain personal information, that part is deleted or the question is excluded from training data.</li>
                     <li><strong>Retention:</strong> 3 years from pseudonymization</li>
                     <li><strong>Provision to third parties:</strong> pseudonymized information is not provided to any third party.</li>
@@ -267,7 +268,7 @@
                     <li>October 19, 2026: Added processing of pseudonymized information to improve the Service and AI (Article 8), detailed international transfer information, and supplemented required disclosures such as provision to third parties, destruction procedures, and remedies for infringement</li>
                     <li>November 20, 2026: With the introduction of the Paid Service, added purposes, items, and retention periods for payment and subscription information (including the buyer's name and mobile phone number for domestic payments), entrustment to payment service providers in Korea (PortOne, KG Inicis), and provision and international transfer to Paddle for overseas payments; added the items processed for Google sign-in, updated the usage limit and browser storage items, and removed the operator approval step</li>
                     <li>November 25, 2026: Changed the recipient of the provision and international transfer of personal information for overseas payments from Paddle (United Kingdom) to Creem (Armitage Labs OÜ, Estonia)</li>
-                    <li>December 7, 2026: With the introduction of questions asked without signing in, added the purposes, items, and retention period (30 days) for the temporary account identifier, IP address and related information, and added entrustment and international transfer to Cloudflare for checking automated requests</li>
+                    <li>December 7, 2026: With the introduction of questions asked without signing in, added the purposes, items, and retention period (30 days) for the temporary account identifier, IP address and related information, and added entrustment and international transfer to Cloudflare for checking automated requests, and added the purposes, items, and retention period for ratings and comments on answers (optional)</li>
                 </ul>
                 <p>This Privacy Policy takes effect on December 7, 2026.</p>
             </article>
