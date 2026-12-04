@@ -768,6 +768,11 @@ function createResultCard(question, createdAt = new Date()) {
                 line.appendChild(el('i', 'fas fa-reply fa-flip-horizontal'));
                 line.appendChild(el('span', 'result-read-label', t('result.follow-up')));
                 line.appendChild(el('span', null, response.follow_up.question_used));
+                // A narrowing one ("그 중에 ...") answered within the previous answer's companies
+                if (response.follow_up.kept_companies) {
+                    line.appendChild(el('span', 'result-follow-up-kept',
+                        t('result.follow-up.kept', { n: response.follow_up.kept_companies.toLocaleString(locale) })));
+                }
                 titleWrap.appendChild(line);
             }
             // Mark which path (Quick / Precise) produced this answer

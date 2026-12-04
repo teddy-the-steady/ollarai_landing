@@ -951,6 +951,7 @@ html[lang="ja"] body {
 /* The question a follow-up was answered as, under the card's title */
 .result-follow-up { margin-top: 0.4rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem; font-size: 0.8125rem; color: rgb(var(--c-slate-400)); }
 .result-follow-up i { font-size: 0.7rem; color: rgb(var(--c-slate-500)); }
+.result-follow-up-kept { padding: 0 0.5rem; border-radius: 9999px; font-size: 0.7rem; line-height: 1.25rem; color: var(--brand-text); background: rgba(116, 210, 78, 0.1); }
 
 /* Feedback under an answer: thumbs, then (on 👎) a reason and a comment */
 .feedback { display: flex; flex-direction: column; gap: 0.75rem; padding-top: 0.25rem; }

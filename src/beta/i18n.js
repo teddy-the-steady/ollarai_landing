@@ -153,6 +153,7 @@ const STRINGS = {
         'app.threads.failed': '대화 목록을 불러오지 못했어요 · 다시 시도',
         'app.threads.open-failed': '대화를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
         'result.follow-up': '이어서 이해한 질문',
+        'result.follow-up.kept': '앞 답변의 {n}곳 안에서',
 
         // app: errors
         'app.err.generic': '문제가 발생했어요. 잠시 후 다시 시도해 주세요.',
@@ -422,6 +423,7 @@ const STRINGS = {
         'app.threads.failed': 'Couldn\'t load conversations · Try again',
         'app.threads.open-failed': 'Couldn\'t load this conversation. Please try again shortly.',
         'result.follow-up': 'Read as',
+        'result.follow-up.kept': 'within the {n} companies above',
 
         'app.err.generic': 'Something went wrong. Please try again shortly.',
         'app.err.network': 'Please check your network connection.',
@@ -687,6 +689,7 @@ const STRINGS = {
         'app.threads.failed': '会話一覧を読み込めませんでした · もう一度試す',
         'app.threads.open-failed': '会話を読み込めませんでした。しばらくしてからもう一度お試しください。',
         'result.follow-up': '続けて理解した質問',
+        'result.follow-up.kept': '前の回答の{n}社の中で',
 
         'app.err.generic': '問題が発生しました。しばらくしてからもう一度お試しください。',
         'app.err.network': 'ネットワーク接続をご確認ください。',
