@@ -26,8 +26,6 @@ const queryForm = document.getElementById('query-form');
 const queryInput = document.getElementById('query-input');
 const querySubmit = document.getElementById('query-submit');
 const resultsEl = document.getElementById('results');
-const historyMoreWrap = document.getElementById('history-more-wrap');
-const historyMoreBtn = document.getElementById('history-more');
 
 let me = null;
 let busy = false;
@@ -201,7 +199,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') setTierHelp(
 function routeByStatus() {
     if (me.status === 'approved') {
         showView('query');
-        if (!historyLoaded) loadHistory();
+        if (!threadsStarted && !isGuest()) startThreads();
         return;
     }
     if (me.status === 'blocked') return showView('blocked');
@@ -288,31 +286,204 @@ document.getElementById('pending-refresh-btn').addEventListener('click', async (
     }
 });
 
-// ---------- history ----------
+// ---------- conversations ----------
+// Members: every question is asked in a conversation (the server's query_history.thread_id). The sidebar
+// lists them (GET /threads); opening one shows its questions (GET /threads/{id}) at ?t=<id>, and a question
+// typed there follows its last answer (previous_history_id). "새 질문" starts a new conversation. Guests
+// have their one question and no sidebar.
 
-const HISTORY_PAGE_SIZE = 10;
-let historyLoaded = false;
-let historyBefore = null;
+const THREADS_PAGE_SIZE = 30;
+const threadSidebar = document.getElementById('thread-sidebar');
+const threadBackdrop = document.getElementById('thread-backdrop');
+const threadToggle = document.getElementById('thread-toggle');
+const threadListEl = document.getElementById('thread-list');
+const threadStatus = document.getElementById('thread-status');
+const threadMore = document.getElementById('thread-more');
+const queryTitle = document.getElementById('query-title');
 
-// Past questions (newest first) go below anything asked on this page
-async function loadHistory() {
-    historyLoaded = true;
-    historyMoreBtn.disabled = true;
+let threadsStarted = false;
+let threads = [];          // {thread_id, title, count, last_at}, the one asked in last first
+let threadsBefore = null;  // GET /threads ?before= for the next page
+let currentThread = null;  // the open conversation's id; null: a new one (the next question starts it)
+let threadLastId = null;   // its newest question's history id: what a typed question follows
+let threadLoad = 0;        // bumped per open, so a slow GET /threads/{id} doesn't land in another one
+
+function startThreads() {
+    threadsStarted = true;
+    document.body.classList.add('has-threads');
+    threadSidebar.classList.remove('hidden');
+    threadToggle.classList.remove('hidden');
+    threadToggle.classList.add('flex');
+    syncNavHeight();
+    loadThreads();
+    const id = threadFromUrl();
+    if (id) openThread(id, false);
+}
+
+// The sidebar sits under the sticky nav, whose height changes with the badge / breakpoints
+const nav = document.querySelector('nav');
+function syncNavHeight() {
+    document.documentElement.style.setProperty('--nav-h', `${nav.offsetHeight}px`);
+}
+window.addEventListener('resize', syncNavHeight);
+
+function threadFromUrl() {
+    const id = Number(new URLSearchParams(window.location.search).get('t'));
+    return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+function setThreadUrl(id, push) {
+    const params = new URLSearchParams(window.location.search);
+    if (id) params.set('t', id);
+    else params.delete('t');
+    const query = params.toString();
+    const url = window.location.pathname + (query ? `?${query}` : '');
+    if (url === window.location.pathname + window.location.search) return;
+    window.history[push ? 'pushState' : 'replaceState'](null, '', url);
+}
+
+window.addEventListener('popstate', () => {
+    if (!threadsStarted || busy) return;
+    const id = threadFromUrl();
+    if (id) openThread(id, false);
+    else newThread(false);
+});
+
+async function loadThreads(more = false) {
+    threadMore.disabled = true;
+    threadStatus.classList.add('hidden');
     try {
-        const params = new URLSearchParams({ limit: HISTORY_PAGE_SIZE });
-        if (historyBefore) params.set('before', historyBefore);
-        const page = await api(`/history?${params}`);
-        page.items.forEach(item => resultsEl.appendChild(historyCard(item).el));
-        historyBefore = page.next_before;
-        historyMoreBtn.textContent = t('app.history.more');
-        historyMoreWrap.classList.toggle('hidden', !historyBefore);
+        const params = new URLSearchParams({ limit: THREADS_PAGE_SIZE });
+        if (more && threadsBefore) params.set('before', threadsBefore);
+        const page = await api(`/threads?${params}`);
+        // A conversation asked in meanwhile is already on top: a page never repeats one
+        const known = new Set(threads.map(x => x.thread_id));
+        threads = more ? threads.concat(page.items.filter(x => !known.has(x.thread_id))) : page.items;
+        threadsBefore = page.next_before;
+        renderThreads();
     } catch (error) {
         if (handleAuthError(error)) return;
         console.error(error);
-        historyMoreBtn.textContent = t('app.history.failed');
-        historyMoreWrap.classList.remove('hidden');
+        threadStatus.textContent = t('app.threads.failed');
+        threadStatus.classList.remove('hidden');
     } finally {
-        historyMoreBtn.disabled = false;
+        threadMore.disabled = false;
+    }
+}
+
+threadMore.addEventListener('click', () => loadThreads(true));
+threadStatus.addEventListener('click', () => loadThreads(threads.length > 0));
+
+// Today / yesterday / the last 7 days / earlier, by the last question asked in it
+function threadGroup(lastAt) {
+    const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const days = Math.round((day(new Date()) - day(new Date(lastAt))) / 86400000);
+    if (days <= 0) return 'today';
+    if (days === 1) return 'yesterday';
+    if (days < 7) return 'week';
+    return 'older';
+}
+
+function renderThreads() {
+    threadListEl.replaceChildren();
+    let group = null;
+    threads.forEach(thread => {
+        const g = threadGroup(thread.last_at);
+        if (g !== group) {
+            group = g;
+            threadListEl.appendChild(el('p', 'thread-group', t(`app.threads.${g}`)));
+        }
+        const item = el('button', 'thread-item');
+        item.type = 'button';
+        item.title = thread.title;
+        item.dataset.thread = thread.thread_id;
+        item.appendChild(el('span', 'thread-item-title', thread.title));
+        if (thread.count > 1) item.appendChild(el('span', 'thread-item-count', String(thread.count)));
+        item.classList.toggle('is-active', thread.thread_id === currentThread);
+        if (thread.thread_id === currentThread) item.setAttribute('aria-current', 'true');
+        item.addEventListener('click', () => {
+            if (busy) return;
+            openThread(thread.thread_id, true);
+        });
+        threadListEl.appendChild(item);
+    });
+    if (!threads.length) threadListEl.appendChild(el('p', 'thread-empty', t('app.threads.empty')));
+    threadMore.classList.toggle('hidden', !threadsBefore);
+}
+
+// A question just answered: its conversation goes on top (a new one with its question as the title)
+function touchThread(threadId, question) {
+    const found = threads.find(x => x.thread_id === threadId);
+    threads = threads.filter(x => x.thread_id !== threadId);
+    threads.unshift({
+        thread_id: threadId,
+        title: found?.title ?? question,
+        count: (found?.count ?? 0) + 1,
+        last_at: new Date().toISOString(),
+    });
+    renderThreads();
+}
+
+function setDrawer(open) {
+    threadSidebar.classList.toggle('is-open', open);
+    threadBackdrop.classList.toggle('hidden', !open);
+    threadToggle.setAttribute('aria-expanded', String(open));
+}
+threadToggle.addEventListener('click', () => setDrawer(!threadSidebar.classList.contains('is-open')));
+document.getElementById('thread-close').addEventListener('click', () => setDrawer(false));
+threadBackdrop.addEventListener('click', () => setDrawer(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setDrawer(false); });
+
+document.getElementById('thread-new').addEventListener('click', () => {
+    if (busy) return;
+    newThread(true);
+});
+
+function newThread(push) {
+    threadLoad++;
+    currentThread = null;
+    threadLastId = null;
+    resultsEl.replaceChildren();
+    queryTitle.classList.remove('hidden');
+    examplesDismissed = false;
+    queryExamples.classList.toggle('hidden', !queryExamples.querySelector('.query-example'));
+    setThreadUrl(null, push);
+    renderThreads();
+    setDrawer(false);
+    window.scrollTo({ top: 0 });
+    queryInput.focus();
+}
+
+async function openThread(id, push) {
+    const load = ++threadLoad;
+    currentThread = id;
+    threadLastId = null;
+    setThreadUrl(id, push);
+    renderThreads();
+    setDrawer(false);
+    queryTitle.classList.add('hidden');
+    examplesDismissed = true;
+    queryExamples.classList.add('hidden');
+    const loading = el('div', 'flex justify-center py-16');
+    loading.appendChild(el('span', 'beta-spinner'));
+    resultsEl.replaceChildren(loading);
+    window.scrollTo({ top: 0 });
+    try {
+        const page = await api(`/threads/${id}`);
+        if (load !== threadLoad) return;
+        resultsEl.replaceChildren(...page.items.map(item => historyCard(item).el));
+        threadLastId = page.items[0]?.id ?? null;
+    } catch (error) {
+        if (handleAuthError(error)) return;
+        if (load !== threadLoad) return;
+        // Gone (kept 180 days) or not this account's: a new conversation instead
+        if (error instanceof ApiError && error.status === 404) {
+            threads = threads.filter(x => x.thread_id !== id);
+            newThread(false);
+            return;
+        }
+        console.error(error);
+        resultsEl.replaceChildren(notice(t('app.threads.open-failed'), 'error'));
     }
 }
 
@@ -325,7 +496,6 @@ function historyCard(item) {
     return card;
 }
 
-historyMoreBtn.addEventListener('click', loadHistory);
 
 // ---------- errors ----------
 
@@ -469,15 +639,12 @@ queryForm.addEventListener('submit', (e) => {
     ask(question, selectedTier(), true, source);
 });
 
-// The answer a typed question may follow up on ("그럼 SK하이닉스는?" after "삼성전자 3분기 영업이익"): the last
-// one asked on this page, sent as previous_history_id while recent - the server writes a follow-up as a
-// question that stands alone (pipeline/follow_up.py) and leaves an unrelated one as it is.
-const FOLLOW_UP_WINDOW_MS = 30 * 60 * 1000;
-let lastAnswer = null; // { id, at }
-
+// The answer a typed question may follow up on ("그럼 SK하이닉스는?" after "삼성전자 3분기 영업이익"): the
+// open conversation's last one, sent as previous_history_id - the server writes a follow-up as a question
+// that stands alone (pipeline/follow_up.py) and leaves an unrelated one as it is.
 function previousHistoryId(source, followUp) {
-    if (!followUp || source !== 'typed' || !lastAnswer) return null;
-    return Date.now() - lastAnswer.at <= FOLLOW_UP_WINDOW_MS ? lastAnswer.id : null;
+    if (!followUp || source !== 'typed') return null;
+    return threadLastId;
 }
 
 // tier: null lets the server use the account's tier. fromInput clears the box on success.
@@ -487,6 +654,7 @@ async function ask(question, tier, fromInput = false, source = 'typed', followUp
     tierUpsell.classList.add('hidden');
     examplesDismissed = true;
     queryExamples.classList.add('hidden');
+    if (threadsStarted) queryTitle.classList.add('hidden');
     const card = createResultCard(question);
     resultsEl.prepend(card.el);
 
@@ -501,9 +669,11 @@ async function ask(question, tier, fromInput = false, source = 'typed', followUp
             if (token) headers = { 'X-Turnstile-Token': token };
         }
         const previous = isGuest() ? null : previousHistoryId(source, followUp);
+        const thread = isGuest() ? null : currentThread;
         const response = await api('/query', { method: 'POST', headers, body: {
             question, language: 'auto', source, ...(tier ? { tier } : {}),
             ...(previous != null ? { previous_history_id: previous } : {}),
+            ...(thread != null ? { thread_id: thread } : {}),
         } });
         // Until /me (below) says otherwise: a question without a result is given back by the server
         if (isGuest()) {
@@ -511,7 +681,15 @@ async function ask(question, tier, fromInput = false, source = 'typed', followUp
             renderAccount();
         }
         card.showResponse(response, response.history_id, true);
-        if (response.history_id != null) lastAnswer = { id: response.history_id, at: Date.now() };
+        if (threadsStarted && response.thread_id != null) {
+            // The first question of a new conversation: it is open now (?t=), and goes on top of the list
+            if (currentThread == null) {
+                currentThread = response.thread_id;
+                setThreadUrl(currentThread, false);
+            }
+            if (response.history_id != null) threadLastId = response.history_id;
+            touchThread(response.thread_id, question);
+        }
         if (fromInput) {
             queryInput.value = '';
             autoResize();
@@ -526,6 +704,7 @@ async function ask(question, tier, fromInput = false, source = 'typed', followUp
         }
         console.error(error);
         card.showError(errorMessage(error));
+        if (threadsStarted && currentThread == null) loadThreads();
         if (isGuest() && error instanceof ApiError && error.detail?.code === GUEST_USED) {
             me.guest_left = 0;
             renderAccount();
@@ -582,6 +761,15 @@ function createResultCard(question, createdAt = new Date()) {
         // feedback: the rating already given (history), 1 / -1
         showResponse(response, historyId = response.history_id, live = false, feedback = null) {
             clearInterval(timer);
+            // A follow-up answered as the question it was written out to ("그럼 SK하이닉스는?" ->
+            // "SK하이닉스 3분기 영업이익 얼마야?"): said under the question, so a misread one is plain to see
+            if (response.follow_up?.rewritten && response.follow_up.question_used) {
+                const line = el('p', 'result-follow-up');
+                line.appendChild(el('i', 'fas fa-reply fa-flip-horizontal'));
+                line.appendChild(el('span', 'result-read-label', t('result.follow-up')));
+                line.appendChild(el('span', null, response.follow_up.question_used));
+                titleWrap.appendChild(line);
+            }
             // Mark which path (Quick / Precise) produced this answer
             if (TIER_LABEL[response.tier]) {
                 header.appendChild(el('span', `tier-badge tier-badge-${response.tier}`, TIER_LABEL[response.tier]));
