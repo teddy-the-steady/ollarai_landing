@@ -5,6 +5,7 @@ import flagFontUrl from 'country-flag-emoji-polyfill/dist/TwemojiCountryFlags.wo
 import {
     supabase, api, ApiError, signOut, LOGIN_PATH, loginUrl,
     GUEST_MODE, GUEST_USED, GUEST_BUSY, isMemberSession, guestSession, turnstileToken,
+    guestAsked, markGuestAsked,
 } from './beta/api.js';
 import { VIEW_CURRENCIES, moneyCell, hasToggle } from './beta/money.js';
 import { createFormatter, shownColumns } from './beta/display.js';
@@ -214,6 +215,8 @@ async function loadMe() {
     if (session?.user?.is_anonymous) {
         me.is_guest = true;
         me.guest_left ??= 0;
+        // Kept for this browser's later visits signed out (src/beta/api.js GUEST_ASKED_KEY)
+        if (me.guest_left === 0) markGuestAsked();
     }
     renderAccount();
     return me;
@@ -236,7 +239,7 @@ async function init() {
         }
         // A guest who hasn't asked yet: no session until the question (an anonymous one goes on to /me)
         if (!session) {
-            me = { ...GUEST_ME };
+            me = { ...GUEST_ME, guest_left: guestAsked() ? 0 : 1 };
             renderAccount();
             showView('query');
             return;
@@ -707,6 +710,7 @@ async function ask(question, tier, fromInput = false, source = 'typed', followUp
         if (threadsStarted && currentThread == null) loadThreads();
         if (isGuest() && error instanceof ApiError && error.detail?.code === GUEST_USED) {
             me.guest_left = 0;
+            markGuestAsked();
             renderAccount();
             guestDialog.showModal();
         }

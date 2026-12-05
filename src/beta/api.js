@@ -36,6 +36,42 @@ export async function guestSession() {
     return data.session;
 }
 
+// This browser, for the guest limit: a random id kept across sign-ins and sign-outs, sent with an
+// anonymous session's requests (X-Guest-Device). Signing in to any account and out again gives the
+// browser a new anonymous user - without the id it had another question (the API's app DB
+// migration 0018). GUEST_ASKED_KEY: the API has said this browser asked its question, so a later
+// visit signed out opens the sign-in dialog without making another anonymous user.
+const GUEST_DEVICE_KEY = 'ollarai-guest-device';
+const GUEST_ASKED_KEY = 'ollarai-guest-asked';
+let guestDeviceId = null;
+
+function newDeviceId() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function guestDevice() {
+    if (guestDeviceId) return guestDeviceId;
+    try {
+        guestDeviceId = localStorage.getItem(GUEST_DEVICE_KEY);
+        if (!guestDeviceId) {
+            guestDeviceId = newDeviceId();
+            localStorage.setItem(GUEST_DEVICE_KEY, guestDeviceId);
+        }
+    } catch {
+        guestDeviceId ??= newDeviceId();  // storage blocked: this page's id only
+    }
+    return guestDeviceId;
+}
+
+export function guestAsked() {
+    try { return localStorage.getItem(GUEST_ASKED_KEY) === '1'; } catch { return false; }
+}
+
+export function markGuestAsked() {
+    try { localStorage.setItem(GUEST_ASKED_KEY, '1'); } catch { /* storage blocked */ }
+}
+
 // 429 detail.code of a guest's /query: this guest has asked its question / too many guests right now
 // (this IP's daily cap or every guest's daily cap).
 export const GUEST_USED = 'guest_used';
@@ -123,6 +159,7 @@ export async function api(path, { method = 'GET', body, headers, auth = true } =
             headers: {
                 ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
                 ...(body ? { 'Content-Type': 'application/json' } : {}),
+                ...(session?.user?.is_anonymous ? { 'X-Guest-Device': guestDevice() } : {}),
                 ...headers,
             },
             body: body ? JSON.stringify(body) : undefined,
