@@ -871,12 +871,57 @@ html[lang="ja"] body {
 .thread-sidebar.is-open { transform: none; box-shadow: 0 0 40px rgba(0, 0, 0, 0.35); }
 .thread-backdrop { position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, 0.45); }
 .thread-backdrop.hidden { display: none; }
+.thread-edge { display: none; }
 @media (min-width: 1024px) {
-    .thread-sidebar { top: var(--nav-h, 4.5rem); z-index: 40; width: 16rem; transform: none; transition: none; }
-    .thread-sidebar.is-open { box-shadow: none; }
+    /* Folded off-screen; shown while the pointer is near the left edge or over it (or it holds focus) */
+    .thread-sidebar { top: var(--nav-h, 4.5rem); z-index: 40; width: 16rem; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .thread-sidebar.is-open { transform: translateX(-100%); box-shadow: none; }
+    .thread-sidebar.is-peek, .thread-sidebar:focus-within { transform: none; box-shadow: 0 0 40px rgba(0, 0, 0, 0.35); }
     .thread-backdrop { display: none; }
     .thread-close { display: none; }
-    body.has-threads main { padding-left: 16rem; }
+    /* An invisible strip down the left edge, with a visible tab at its top that says there's a list */
+    body.has-threads .thread-edge {
+        display: block;
+        position: fixed;
+        top: var(--nav-h, 4.5rem);
+        bottom: 0;
+        left: 0;
+        z-index: 39;
+        width: 1.25rem;
+    }
+    .thread-edge-tab {
+        position: absolute;
+        top: 1rem;
+        left: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 0.5rem 0.75rem 0.45rem;
+        border-radius: 0 0.75rem 0.75rem 0;
+        font-size: 0.875rem;
+        color: rgb(var(--c-slate-300));
+        background: rgb(var(--c-white) / 0.06);
+        border: 1px solid rgb(var(--c-white) / 0.14);
+        border-left: none;
+        cursor: pointer;
+        animation: thread-edge-nudge 2.4s ease-in-out 0.6s 2;
+        transition: color 0.2s, background-color 0.2s, border-color 0.2s;
+    }
+    .thread-edge-chevron { font-size: 0.625rem; color: rgb(var(--c-slate-500)); transition: color 0.2s; }
+    .thread-edge:hover .thread-edge-tab {
+        color: rgb(var(--c-white));
+        background: rgba(116, 210, 78, 0.14);
+        border-color: rgba(116, 210, 78, 0.45);
+    }
+    .thread-edge:hover .thread-edge-chevron { color: rgb(116, 210, 78); }
+    /* A small nudge on load so the tab is noticed */
+    @keyframes thread-edge-nudge {
+        0%, 100% { transform: none; }
+        15% { transform: translateX(4px); }
+        30% { transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { .thread-edge-tab { animation: none; } }
 }
 .thread-sidebar-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
 .thread-new {

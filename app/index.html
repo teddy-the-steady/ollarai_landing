@@ -65,6 +65,10 @@
         <button id="thread-more" type="button" class="thread-more hidden" data-i18n="app.threads.more">더 보기</button>
     </aside>
     <div id="thread-backdrop" class="thread-backdrop hidden"></div>
+    <!-- From lg the sidebar stays folded: hovering this left-edge strip (or the sidebar) shows it -->
+    <div id="thread-edge" class="thread-edge" aria-hidden="true">
+        <span class="thread-edge-tab"><i class="fas fa-clock-rotate-left"></i><i class="fas fa-chevron-right thread-edge-chevron"></i></span>
+    </div>
 
     <main class="flex-1 w-full">
         <!-- Loading -->

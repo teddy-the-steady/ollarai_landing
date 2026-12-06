@@ -437,6 +437,28 @@ document.getElementById('thread-close').addEventListener('click', () => setDrawe
 threadBackdrop.addEventListener('click', () => setDrawer(false));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') setDrawer(false); });
 
+// From lg the sidebar is folded: the pointer at the left edge shows it, leaving it folds it again
+// (after a moment, so brushing past the edge doesn't flicker it shut)
+let peekTimer = null;
+function setPeek(open) {
+    clearTimeout(peekTimer);
+    if (open) {
+        threadSidebar.classList.add('is-peek');
+        return;
+    }
+    peekTimer = setTimeout(() => {
+        threadSidebar.classList.remove('is-peek');
+        // A clicked item keeps focus, and :focus-within would hold it open
+        if (threadSidebar.contains(document.activeElement)) document.activeElement.blur();
+    }, 250);
+}
+const threadEdge = document.getElementById('thread-edge');
+threadEdge.addEventListener('mouseenter', () => setPeek(true));
+threadEdge.addEventListener('mouseleave', () => setPeek(false));
+threadEdge.addEventListener('click', () => setPeek(true));
+threadSidebar.addEventListener('mouseenter', () => setPeek(true));
+threadSidebar.addEventListener('mouseleave', () => setPeek(false));
+
 document.getElementById('thread-new').addEventListener('click', () => {
     if (busy) return;
     newThread(true);
