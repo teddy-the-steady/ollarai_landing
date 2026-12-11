@@ -3,7 +3,7 @@ import './theme.js';
 import { polyfillCountryFlagEmojis } from 'country-flag-emoji-polyfill';
 import flagFontUrl from 'country-flag-emoji-polyfill/dist/TwemojiCountryFlags.woff2?url';
 import {
-    supabase, api, ApiError, signOut, LOGIN_PATH, loginUrl,
+    supabase, api, ApiError, signOut, LOGIN_PATH, APP_PATH, loginUrl,
     GUEST_MODE, GUEST_USED, GUEST_BUSY, isMemberSession, guestSession, turnstileToken,
     guestAsked, markGuestAsked,
 } from './beta/api.js';
@@ -234,6 +234,14 @@ async function init() {
     const { data: { session } } = await supabase.auth.getSession();
     if (!isMemberSession(session)) {
         if (!GUEST_MODE) {
+            // A shared conversation opens for anyone; asking from it goes to sign in (no question left)
+            if (sharedToken) {
+                me = { ...GUEST_ME, guest_left: 0 };
+                renderAccount();
+                showView('query');
+                openShared(sharedToken);
+                return;
+            }
             window.location.replace(LOGIN_PATH);
             return;
         }
@@ -242,6 +250,7 @@ async function init() {
             me = { ...GUEST_ME, guest_left: guestAsked() ? 0 : 1 };
             renderAccount();
             showView('query');
+            if (sharedToken) openShared(sharedToken);
             return;
         }
     }
@@ -250,6 +259,7 @@ async function init() {
     try {
         await loadMe();
         routeByStatus();
+        if (sharedToken && me.status === 'approved') openShared(sharedToken);
     } catch (error) {
         if (handleAuthError(error)) return;
         console.error(error);
@@ -320,7 +330,7 @@ function startThreads() {
     syncNavHeight();
     loadThreads();
     const id = threadFromUrl();
-    if (id) openThread(id, false);
+    if (id && !sharedToken) openThread(id, false);
 }
 
 // The sidebar sits under the sticky nav, whose height changes with the badge / breakpoints
@@ -335,10 +345,13 @@ function threadFromUrl() {
     return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-function setThreadUrl(id, push) {
+// ?t=<conversation> or ?s=<shared link> (one at a time)
+function setThreadUrl(id, push, share = null) {
     const params = new URLSearchParams(window.location.search);
     if (id) params.set('t', id);
     else params.delete('t');
+    if (share) params.set('s', share);
+    else params.delete('s');
     const query = params.toString();
     const url = window.location.pathname + (query ? `?${query}` : '');
     if (url === window.location.pathname + window.location.search) return;
@@ -346,7 +359,13 @@ function setThreadUrl(id, push) {
 }
 
 window.addEventListener('popstate', () => {
-    if (!threadsStarted || busy) return;
+    if (busy) return;
+    const share = shareFromUrl();
+    if (share) return openShared(share);
+    if (!threadsStarted) {
+        if (sharedToken) leaveShared();
+        return;
+    }
     const id = threadFromUrl();
     if (id) openThread(id, false);
     else newThread(false);
@@ -408,7 +427,16 @@ function renderThreads() {
             if (busy) return;
             openThread(thread.thread_id, true);
         });
-        threadListEl.appendChild(item);
+        // Share it, from the list (shown on hover / for the open one)
+        const share = el('button', 'thread-row-share');
+        share.type = 'button';
+        share.title = t('app.share.button');
+        share.setAttribute('aria-label', t('app.share.of', { title: thread.title }));
+        share.appendChild(el('i', 'fas fa-arrow-up-from-bracket'));
+        share.addEventListener('click', () => openShareDialog(thread.thread_id, thread.title));
+        const row = el('div', 'thread-row');
+        row.append(item, share);
+        threadListEl.appendChild(row);
     });
     if (!threads.length) threadListEl.appendChild(el('p', 'thread-empty', t('app.threads.empty')));
     threadMore.classList.toggle('hidden', !threadsBefore);
@@ -468,6 +496,9 @@ function newThread(push) {
     threadLoad++;
     currentThread = null;
     threadLastId = null;
+    sharedToken = null;
+    sharedOwnThread = null;
+    updateShareBtn();
     resultsEl.replaceChildren();
     queryTitle.classList.remove('hidden');
     examplesDismissed = false;
@@ -483,6 +514,9 @@ async function openThread(id, push) {
     const load = ++threadLoad;
     currentThread = id;
     threadLastId = null;
+    sharedToken = null;
+    sharedOwnThread = null;
+    updateShareBtn();
     setThreadUrl(id, push);
     renderThreads();
     setDrawer(false);
@@ -510,6 +544,312 @@ async function openThread(id, push) {
         console.error(error);
         resultsEl.replaceChildren(notice(t('app.threads.open-failed'), 'error'));
     }
+}
+
+// ---------- sharing ----------
+// A conversation is shared by link up to its newest answer (POST /threads/{id}/share); anyone with the
+// link opens /app/?s=<token> read-only (GET /shared/{token}, no sign-in), as a free account would see it,
+// and may ask its questions again with today's data. One link per conversation: sharing again updates it
+// (same link), turning it off kills it. A guest shares its one answered question the same way.
+
+const SHARE_TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
+const shareBtn = document.getElementById('share-btn');
+const shareDialog = document.getElementById('share-dialog');
+const shareSubject = document.getElementById('share-subject');
+const shareBody = document.getElementById('share-body');
+const shareDate = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' });
+
+function shareFromUrl() {
+    const token = new URLSearchParams(window.location.search).get('s');
+    return token && SHARE_TOKEN_RE.test(token) ? token : null;
+}
+
+let sharedToken = shareFromUrl();  // the shared conversation shown (?s=), or null
+let sharedOwnThread = null;        // it is one of this member's: its thread id (managed from here)
+let guestThread = null;            // a guest's answered question's conversation
+let guestQuestion = null;
+let myShares = null;               // a member's GET /shares, for "is this link mine?"
+
+const shareUrl = (token) => `${window.location.origin}${APP_PATH}?s=${token}`;
+
+// The conversation the nav's share button acts on, with its title
+function shareTarget() {
+    if (sharedToken) return sharedOwnThread != null ? { id: sharedOwnThread, title: sharedTitle } : null;
+    if (currentThread != null) {
+        return { id: currentThread, title: threads.find(x => x.thread_id === currentThread)?.title ?? '' };
+    }
+    if (guestThread != null) return { id: guestThread, title: guestQuestion };
+    return null;
+}
+
+function updateShareBtn() {
+    const target = shareTarget();
+    shareBtn.classList.toggle('hidden', !target);
+    shareBtn.setAttribute('aria-label', t(sharedToken ? 'app.share.manage' : 'app.share.button'));
+}
+shareBtn.addEventListener('click', () => {
+    const target = shareTarget();
+    if (target) openShareDialog(target.id, target.title);
+});
+
+shareDialog.querySelector('[data-action="close"]').addEventListener('click', () => shareDialog.close());
+shareDialog.addEventListener('click', (e) => {
+    if (e.target === shareDialog) shareDialog.close();
+});
+
+let shareDialogLoad = 0;
+
+async function openShareDialog(threadId, title) {
+    const load = ++shareDialogLoad;
+    shareSubject.textContent = title || '';
+    shareSubject.classList.toggle('hidden', !title);
+    const spinner = el('div', 'flex justify-center py-6');
+    spinner.appendChild(el('span', 'beta-spinner beta-spinner-sm'));
+    shareBody.replaceChildren(spinner);
+    if (!shareDialog.open) shareDialog.showModal();
+    try {
+        const info = await api(`/threads/${threadId}/share`);
+        if (load === shareDialogLoad) renderShared(threadId, info);
+    } catch (error) {
+        if (handleAuthError(error) || load !== shareDialogLoad) return;
+        if (error instanceof ApiError && error.status === 404) renderNotShared(threadId);
+        else shareBody.replaceChildren(shareFailure(t('app.share.failed')));
+    }
+}
+
+function shareFailure(message) {
+    return el('p', 'share-error', message);
+}
+
+function shareNotes() {
+    const notes = el('ul', 'share-notes');
+    const keys = ['app.share.note.public', 'app.share.note.private', 'app.share.note.table',
+        isGuest() ? 'app.share.note.guest' : 'app.share.note.kept'];
+    keys.forEach(key => notes.appendChild(el('li', null, t(key))));
+    return notes;
+}
+
+// A request from the dialog: the button shows it working, a failure is said under it
+async function shareAction(button, request, done) {
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = t('app.share.working');
+    shareBody.querySelector('.share-error')?.remove();
+    try {
+        done(await request());
+    } catch (error) {
+        if (handleAuthError(error)) return;
+        console.error(error);
+        button.disabled = false;
+        button.textContent = label;
+        shareBody.appendChild(shareFailure(t('app.share.failed')));
+    }
+}
+
+function renderNotShared(threadId) {
+    const create = el('button', 'share-primary', t('app.share.create'));
+    create.type = 'button';
+    create.addEventListener('click', () => shareAction(create,
+        () => api(`/threads/${threadId}/share`, { method: 'POST' }),
+        (info) => {
+            myShares = null;
+            renderShared(threadId, info);
+            copyShareLink(info.token, shareBody.querySelector('.share-copy'));
+        }));
+    shareBody.replaceChildren(shareNotes(), create);
+}
+
+async function copyShareLink(token, button) {
+    try {
+        await navigator.clipboard.writeText(shareUrl(token));
+    } catch {
+        shareBody.querySelector('.share-link input')?.select();
+        return;
+    }
+    if (!button) return;
+    button.replaceChildren(el('i', 'fas fa-check'), el('span', null, t('app.share.copied')));
+    setTimeout(() => button.replaceChildren(el('i', 'fas fa-link'), el('span', null, t('app.share.copy'))), 2000);
+}
+
+function renderShared(threadId, info) {
+    const linkRow = el('div', 'share-link');
+    const input = el('input');
+    input.type = 'text';
+    input.readOnly = true;
+    input.value = shareUrl(info.token);
+    input.setAttribute('aria-label', t('app.share.link'));
+    input.addEventListener('focus', () => input.select());
+    const copy = el('button', 'share-copy');
+    copy.type = 'button';
+    copy.append(el('i', 'fas fa-link'), el('span', null, t('app.share.copy')));
+    copy.addEventListener('click', () => copyShareLink(info.token, copy));
+    linkRow.append(input, copy);
+    const nodes = [linkRow];
+
+    nodes.push(el('p', 'share-meta', t('app.share.meta', {
+        count: info.count.toLocaleString(locale),
+        date: shareDate.format(new Date(info.updated_at)),
+        views: info.views.toLocaleString(locale),
+    })));
+
+    // Mobile: the OS share sheet (KakaoTalk, messages, ...)
+    if (navigator.share) {
+        const native = el('button', 'share-secondary');
+        native.type = 'button';
+        native.append(el('i', 'fas fa-share-nodes'), el('span', null, t('app.share.native')));
+        native.addEventListener('click', () => {
+            navigator.share({ title: shareSubject.textContent || 'OllarAI', url: shareUrl(info.token) }).catch(() => {});
+        });
+        nodes.push(native);
+    }
+
+    // Asked since it was shared: those stay private until the link is updated
+    if (info.newer > 0) {
+        const update = el('button', 'share-secondary', t('app.share.update', { n: info.newer.toLocaleString(locale) }));
+        update.type = 'button';
+        update.addEventListener('click', () => shareAction(update,
+            () => api(`/threads/${threadId}/share`, { method: 'POST' }),
+            (next) => {
+                renderShared(threadId, next);
+                if (sharedToken === next.token) openShared(next.token);
+            }));
+        nodes.push(update);
+    }
+
+    if (isGuest()) nodes.push(el('p', 'share-meta', t('app.share.note.guest')));
+
+    // Turning it off asks once more
+    const off = el('button', 'share-off', t('app.share.off'));
+    off.type = 'button';
+    let armed = false;
+    off.addEventListener('click', () => {
+        if (!armed) {
+            armed = true;
+            off.textContent = t('app.share.off.confirm');
+            return;
+        }
+        shareAction(off, () => api(`/threads/${threadId}/share`, { method: 'DELETE' }), () => {
+            myShares = null;
+            if (sharedToken === info.token) {
+                shareDialog.close();
+                openShared(info.token);
+                return;
+            }
+            renderNotShared(threadId);
+            shareBody.prepend(el('p', 'share-done', t('app.share.off.done')));
+        });
+    });
+    nodes.push(off);
+    shareBody.replaceChildren(...nodes);
+}
+
+// ----- the shared view (?s=) -----
+
+let sharedTitle = '';
+
+// This member's link? (its owner manages it from the page)
+async function ownShare(token) {
+    if (!threadsStarted) return null;
+    try {
+        myShares ??= (await api('/shares')).items;
+    } catch {
+        return null;
+    }
+    return myShares.find(x => x.token === token) ?? null;
+}
+
+async function openShared(token) {
+    const load = ++threadLoad;
+    sharedToken = token;
+    sharedOwnThread = null;
+    currentThread = null;
+    threadLastId = null;
+    if (threadsStarted) renderThreads();
+    setDrawer(false);
+    updateShareBtn();
+    queryTitle.classList.add('hidden');
+    examplesDismissed = true;
+    queryExamples.classList.add('hidden');
+    const loading = el('div', 'flex justify-center py-16');
+    loading.appendChild(el('span', 'beta-spinner'));
+    resultsEl.replaceChildren(loading);
+    window.scrollTo({ top: 0 });
+    try {
+        const shared = await api(`/shared/${token}`, { auth: false });
+        if (load !== threadLoad) return;
+        const own = await ownShare(token);
+        if (load !== threadLoad) return;
+        sharedTitle = shared.title;
+        sharedOwnThread = own?.thread_id ?? null;
+        updateShareBtn();
+        resultsEl.replaceChildren(sharedBanner(shared, own), ...shared.items.map(sharedCard));
+    } catch (error) {
+        if (load !== threadLoad) return;
+        if (error instanceof ApiError && error.status === 404) {
+            resultsEl.replaceChildren(sharedGone());
+            return;
+        }
+        console.error(error);
+        resultsEl.replaceChildren(notice(t('app.shared.failed'), 'error'));
+    }
+}
+
+// Asking from a shared conversation leaves it: the question starts a new one of the viewer's own
+function leaveShared() {
+    threadLoad++;
+    sharedToken = null;
+    sharedOwnThread = null;
+    resultsEl.replaceChildren();
+    setThreadUrl(null, false);
+    updateShareBtn();
+}
+
+function sharedBanner(shared, own) {
+    const banner = el('div', 'shared-banner');
+    const head = el('p', 'shared-banner-title');
+    head.append(el('i', 'fas fa-link'), el('span', null, t(own ? 'app.shared.mine' : 'app.shared.label')));
+    banner.appendChild(head);
+    banner.appendChild(el('p', 'shared-banner-text', t('app.shared.asof', { date: shareDate.format(new Date(shared.shared_at)) })));
+    if (own) {
+        const manage = el('button', 'result-retry', t('app.share.manage'));
+        manage.type = 'button';
+        manage.addEventListener('click', () => openShareDialog(own.thread_id, shared.title));
+        banner.appendChild(manage);
+    } else {
+        banner.appendChild(el('p', 'shared-banner-text', t('app.shared.cta')));
+    }
+    return banner;
+}
+
+function sharedGone() {
+    const box = el('div', 'shared-banner');
+    const head = el('p', 'shared-banner-title');
+    head.append(el('i', 'fas fa-link-slash'), el('span', null, t('app.shared.gone')));
+    box.append(head, el('p', 'shared-banner-text', t('app.shared.gone.desc')));
+    return box;
+}
+
+// A shared answer: read-only (no rows / charts / summaries on request, no thumbs), and its question
+// can be asked again here with today's data - a follow-up as the question it was answered as
+function sharedCard(item) {
+    const card = createResultCard(item.question, item.created_at);
+    card.showResponse(item.response, null);
+    const question = item.response.follow_up?.rewritten && item.response.follow_up.question_used
+        ? item.response.follow_up.question_used : item.question;
+    const again = el('button', 'result-retry shared-ask');
+    again.type = 'button';
+    again.append(el('i', 'fas fa-rotate-right text-xs'), el('span', null, t('app.shared.ask-again')));
+    again.addEventListener('click', () => {
+        if (busy) return;
+        queryInput.value = question;
+        questionSource = 'shared';
+        autoResize();
+        querySubmit.disabled = false;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        queryInput.focus();
+    });
+    card.el.appendChild(again);
+    return card.el;
 }
 
 function historyCard(item) {
@@ -676,6 +1016,7 @@ function previousHistoryId(source, followUp) {
 // followUp: false for a question asked again as it stands (the Precise retry).
 async function ask(question, tier, fromInput = false, source = 'typed', followUp = true) {
     setBusy(true);
+    if (sharedToken) leaveShared();
     tierUpsell.classList.add('hidden');
     examplesDismissed = true;
     queryExamples.classList.add('hidden');
@@ -706,11 +1047,18 @@ async function ask(question, tier, fromInput = false, source = 'typed', followUp
             renderAccount();
         }
         card.showResponse(response, response.history_id, true);
+        // A guest's answered question: it may share it (the nav's share button)
+        if (isGuest() && response.thread_id != null) {
+            guestThread = response.thread_id;
+            guestQuestion = question;
+            updateShareBtn();
+        }
         if (threadsStarted && response.thread_id != null) {
             // The first question of a new conversation: it is open now (?t=), and goes on top of the list
             if (currentThread == null) {
                 currentThread = response.thread_id;
                 setThreadUrl(currentThread, false);
+                updateShareBtn();
             }
             if (response.history_id != null) threadLastId = response.history_id;
             touchThread(response.thread_id, question);

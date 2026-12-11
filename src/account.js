@@ -238,8 +238,71 @@ function render(me) {
         nodes.push(refund);
     }
 
+    nodes.push(sharesCard());
+
     bodyEl.replaceChildren(...nodes);
     show('body');
+}
+
+// Shared conversations (GET /shares): open each link, or turn it off (asks once more)
+function sharesCard() {
+    const section = card(t('account.shares'));
+    const list = el('div', 'share-list');
+    const spinner = el('div', 'flex justify-center py-4');
+    spinner.appendChild(el('span', 'beta-spinner beta-spinner-sm'));
+    list.appendChild(spinner);
+    section.appendChild(list);
+    api('/shares').then(({ items }) => {
+        if (!items.length) {
+            list.replaceChildren(el('p', 'text-sm text-slate-400 leading-relaxed', t('account.shares.empty')));
+            return;
+        }
+        list.replaceChildren(...items.map(item => shareRow(item, list)));
+    }).catch(error => {
+        if (handleAuthError(error)) return;
+        console.error(error);
+        list.replaceChildren(el('p', 'text-sm text-slate-400', t('account.shares.failed')));
+    });
+    return section;
+}
+
+function shareRow(item, list) {
+    const row = el('div', 'share-row');
+    const text = el('div', 'min-w-0 flex-1');
+    const title = el('a', 'share-row-title', item.title || '');
+    title.href = `/app/?s=${item.token}`;
+    text.append(title, el('p', 'share-row-meta', t('app.share.meta', {
+        count: item.count.toLocaleString(locale),
+        date: formatDate(item.updated_at),
+        views: item.views.toLocaleString(locale),
+    })));
+    const off = el('button', 'account-btn account-btn-danger share-row-off', t('app.share.off'));
+    off.type = 'button';
+    let armed = false;
+    off.addEventListener('click', async () => {
+        if (!armed) {
+            armed = true;
+            off.textContent = t('app.share.off.confirm');
+            return;
+        }
+        off.disabled = true;
+        try {
+            await api(`/threads/${item.thread_id}/share`, { method: 'DELETE' });
+            row.remove();
+            if (!list.children.length) list.appendChild(el('p', 'text-sm text-slate-400 leading-relaxed', t('account.shares.empty')));
+        } catch (error) {
+            if (handleAuthError(error)) return;
+            console.error(error);
+            off.disabled = false;
+            off.textContent = t('app.share.off');
+            armed = false;
+            if (!text.querySelector('.share-row-error')) {
+                text.appendChild(el('p', 'share-row-meta share-row-error', t('account.action-failed')));
+            }
+        }
+    });
+    row.append(text, off);
+    return row;
 }
 
 async function changeRenewal(path, buttons, failure, body) {
