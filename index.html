@@ -295,7 +295,7 @@
           <div class="max-w-3xl">
             <h2 class="text-3xl md:text-4xl font-bold text-white mb-4" data-i18n="updates-title"></h2>
             <p class="text-slate-400 leading-relaxed mb-8" data-i18n="updates-desc"></p>
-            <ul class="border-t border-white/10">
+            <ul id="updates-list" class="updates-collapsed border-t border-white/10">
                 <li class="update-row">
                     <time class="text-slate-500 tabular-nums" data-i18n="upd1-date"></time>
                     <span class="text-slate-300" data-i18n="upd1-text"></span>
@@ -320,7 +320,22 @@
                     <time class="text-slate-500 tabular-nums" data-i18n="upd6-date"></time>
                     <span class="text-slate-300" data-i18n="upd6-text"></span>
                 </li>
+                <li class="update-row">
+                    <time class="text-slate-500 tabular-nums" data-i18n="upd7-date"></time>
+                    <span class="text-slate-300" data-i18n="upd7-text"></span>
+                </li>
+                <li class="update-row">
+                    <time class="text-slate-500 tabular-nums" data-i18n="upd8-date"></time>
+                    <span class="text-slate-300" data-i18n="upd8-text"></span>
+                </li>
+                <li class="update-row">
+                    <time class="text-slate-500 tabular-nums" data-i18n="upd9-date"></time>
+                    <span class="text-slate-300" data-i18n="upd9-text"></span>
+                </li>
             </ul>
+            <button id="updates-toggle" type="button" aria-expanded="false" aria-controls="updates-list" class="mt-4 text-sm text-slate-400 hover:text-white transition-colors">
+                <span class="updates-more" data-i18n="updates-more"></span><span class="updates-less" data-i18n="updates-less"></span>
+            </button>
             <p class="text-slate-500 text-sm mt-6" data-i18n="updates-next"></p>
           </div>
         </div>

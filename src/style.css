@@ -209,6 +209,11 @@ html[lang="ja"] body {
     line-height: 1.6;
 }
 
+/* Only the newest 4 until "show more" */
+.updates-collapsed .update-row:nth-child(n+5) { display: none; }
+#updates-toggle[aria-expanded="true"] .updates-more,
+#updates-toggle[aria-expanded="false"] .updates-less { display: none; }
+
 /* Filing excerpt in the "from the filing" graphic */
 .dart-table { border-collapse: collapse; }
 .dart-table th, .dart-table td { padding: 3px 6px; border: 1px solid #e5e7eb; text-align: right; }
