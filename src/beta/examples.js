@@ -91,7 +91,11 @@ const NEW_SHOWN = 1;
 // All asked live twice again 2026-12-17, replacements 2-3 times. Reworded or dropped: PER / PBR against the US
 // semiconductor average (the average came back empty on some runs), 3 years of growth + prior high + PER (two of
 // the conditions ignored), 소형주 without a size, semiconductor head and shoulders (0 / 1 / 110 rows), patterns
-// "right now" or on 1-3 days with 0-1 rows. Ask them again on the public path when a source opens.
+// "right now" or on 1-3 days with 0-1 rows. Asked again on the public path after every source opened (2026-12-21,
+// 118 chips, all with rows): a pattern screen naming no period read two years of events (the old path's 20-session
+// default went with it), so three now name the window; dropped prior high + profit growth + PER (every year's
+// breakouts and fiscal years, a company listed twice; 0 rows with the window) and semiconductor inverse head and
+// shoulders in Japanese (半導体 read as Samsung's industry).
 const MARKET_QUESTIONS = {
     ko: [
         '오늘 장대양봉 나온 나스닥 종목 거래량 상위 5개',
@@ -102,7 +106,7 @@ const MARKET_QUESTIONS = {
         '삼각수렴 패턴 후에 주가는 보통 어디까지 올라갔어?',
         'PBR 1배 미만에 ROE 10% 넘는 코스피 기업 시총 순으로 5개',
         '지금 컵앤핸들 만들고 있는 나스닥 종목',
-        '반도체 주식 중 전고점 돌파한 거 있어?',
+        '반도체 주식 중 최근 20거래일 안에 전고점 돌파한 거 있어?',
         '주가 1만원 이하 코스피 종목 중 최근 일주일 상승률 상위 5개',
         '테슬라 시총이 2025년 매출의 몇 배인지 알려줘',
         '삼성전자 주봉 MACD 신호 어떻게 돼?',
@@ -111,11 +115,10 @@ const MARKET_QUESTIONS = {
         '최근에 망치형, 도지, 장악형 중에 어떤 캔들이 가장 많이 보여?',
         '코스피 종목 중 최근 고점과 저점을 모두 높이고 있는 종목 몇 개야?',
         '삼중바닥 찍고 장대양봉 나온 국내 상장 종목',
-        '전고점 돌파한 주식 중 이익이 20% 이상 늘고 PER 15 이하인 종목',
         '어제 코스피 거래대금 상위 5개',
         '코스닥에서 최근 5거래일 연속 오른 종목 거래량 상위 5개',
         '미국 시총 상위 30개 기업 중 최근 6개월 주가 수익률이 가장 나쁜 5개',
-        '원형 바닥 패턴 보이는 주식 있어?',
+        '최근 20거래일 안에 원형 바닥 패턴 나온 주식 있어?',
         '시총 3000억 이하 코스닥 종목 중 최근 일주일 30% 넘게 급등한 종목',
         '최근 6개월 동안 주가가 2배 이상 오른 나스닥 종목',
         '한국항공우주 지금 RSI랑 볼린저밴드 어떻게 보여?',
@@ -135,7 +138,7 @@ const MARKET_QUESTIONS = {
     en: [
         'Which Korean stocks hit the daily limit up on the latest trading day?',
         'KOSDAQ stocks forming a double top right now',
-        'Stocks with an inverse head and shoulders pattern on KOSPI',
+        'KOSPI stocks with an inverse head and shoulders in the last 20 trading days',
         'Nasdaq stocks with a MACD bullish crossover in the last 3 trading days, top 5 by volume',
         'Top 10 Nasdaq stocks by 3-month return',
         'Are gaps up or down more common lately?',
@@ -143,7 +146,6 @@ const MARKET_QUESTIONS = {
         'Korean-listed stocks forming a bull flag right now',
         'Stocks that broke out to a new 52-week high today on volume at least 3x their 20-day average',
         'What are the 5 largest US companies by market cap?',
-        'Stocks that broke above their prior high with 20%+ profit growth and P/E under 15',
         'How many Nasdaq stocks are making higher highs and higher lows?',
         'KOSDAQ stocks forming a head and shoulders right now',
         'Screen semiconductor stocks for moving average alignment on the daily chart',
@@ -164,7 +166,6 @@ const MARKET_QUESTIONS = {
         '直近5営業日でトリプルボトムを上抜けした米国上場の銘柄',
         '直近5営業日でフラッグを上抜けした韓国上場の銘柄',
         'PBR1倍割れでROE10%以上の韓国企業、時価総額上位5社',
-        '半導体業界で逆ヘッドアンドショルダーの銘柄をスクリーニングして',
         '今日上髭が長くついたKOSPI銘柄、髭が長い順に5つ',
         'フラッグを付けた後に52週高値を更新したKOSDAQの銘柄',
         '今ダブルトップを形成中の韓国上場の銘柄',
