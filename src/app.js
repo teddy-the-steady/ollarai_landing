@@ -10,7 +10,7 @@ import {
 import { VIEW_CURRENCIES, moneyCell, hasToggle } from './beta/money.js';
 import { createFormatter, shownColumns } from './beta/display.js';
 import { lang, locale, t, applyI18n, sitePath } from './beta/i18n.js';
-import { exampleQuestions, proExampleQuestions } from './beta/examples.js';
+import { exampleQuestions } from './beta/examples.js';
 import { rowFilings, tableFilings, filingLabel, systemName, refLink, refTopic, STATEMENTS, TOPICS } from './beta/sources.js';
 import { renderPatternChart } from './beta/patternChart.js';
 
@@ -45,7 +45,7 @@ function storageSet(key, value) {
 }
 
 // ---------- guest ----------
-// Signed out with VITE_GUEST_MODE on: one question in Precise without signing in (src/beta/api.js
+// Signed out with VITE_GUEST_MODE on: one question without signing in (src/beta/api.js
 // GUEST_MODE). Before it there's no session - me is the stand-in below; the question signs in as an
 // anonymous user, whose /me says is_guest and guest_left. Asking again opens #guest-dialog.
 
@@ -68,7 +68,7 @@ document.getElementById('guest-agree').innerHTML = t('app.guest.agree', { terms:
 
 // Under the guest's answer: sign in to keep asking
 function guestCta() {
-    const box = el('div', 'tier-upsell');
+    const box = el('div', 'guest-cta');
     box.appendChild(el('i', 'fas fa-circle-info mt-0.5'));
     const p = el('p', null, t('app.guest.cta') + ' ');
     const link = el('a', 'font-semibold text-primary whitespace-nowrap');
@@ -85,7 +85,6 @@ function guestCta() {
 
 // Free accounts see how many questions are left today from 80% of the daily cap on
 const FREE_WARN_RATIO = 0.8;
-const shortDate = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
 
 function renderAccount() {
     const guest = isGuest();
@@ -98,32 +97,17 @@ function renderAccount() {
     emailEl.textContent = me.email || '';
     emailEl.classList.toggle('md:inline', !!me.email);
 
-    // Launch event accounts: questions left and the end date, linking to the pricing page.
-    // Paid accounts: this month's paid count, always shown. Free accounts: the daily cap
-    // (free_daily_limit), shown only once FREE_WARN_RATIO of it is used.
-    const isPaid = me.status === 'approved' && me.tier === 'paid';
+    // The daily cap (free_daily_limit - every account but a subscriber / grant, internal or guest), shown only
+    // once FREE_WARN_RATIO of it is used. Pro is coming soon: paid accounts aren't counted.
     const badge = document.getElementById('usage-badge');
     // Each badge has a full text (desktop, and the tooltip) and a short one for mobile
     let badgeText = null;
     let badgeShort = null;
-    let badgeLink = null;
     if (guest) {
         if (guestLeft()) {
             badgeText = t('app.guest.badge');
             badgeShort = t('app.guest.badge.short');
         }
-    } else if (isPaid && me.paid_source === 'event' && me.event) {
-        const n = Math.max(0, me.event.total - me.event.used).toLocaleString(locale);
-        badgeText = t('app.usage.event', { n, date: shortDate.format(new Date(me.event.expires_at)) });
-        badgeShort = t('app.usage.event.short', { n });
-        badgeLink = `${sitePath('/pricing/')}?event_until=${encodeURIComponent(me.event.expires_at)}`;
-    } else if (isPaid && me.monthly_limit != null) {
-        const vars = {
-            used: (me.used_this_month ?? 0).toLocaleString(locale),
-            limit: me.monthly_limit.toLocaleString(locale),
-        };
-        badgeText = t('app.usage', vars);
-        badgeShort = t('app.usage.short', vars);
     } else if (me.status === 'approved' && me.free_daily_limit != null
         && me.free_used_today >= me.free_daily_limit * FREE_WARN_RATIO) {
         const n = Math.max(0, me.free_daily_limit - me.free_used_today).toLocaleString(locale);
@@ -136,66 +120,7 @@ function renderAccount() {
         document.getElementById('usage-badge-short').textContent = badgeShort;
         badge.title = badgeText;
     }
-    if (badgeLink) badge.href = badgeLink;
-    else badge.removeAttribute('href');
-    badge.classList.toggle('hover:text-white', !!badgeLink);
-
-    // Guests ask in Precise only: no toggle
-    document.getElementById('tier-toggle').classList.toggle('hidden', me.status !== 'approved' || guest);
-    tierHelp.classList.toggle('hidden', me.status !== 'approved' || guest);
-    document.querySelector('#tier-toggle .tier-lock').classList.toggle('hidden', isPaid);
-    if (isPaid) tierUpsell.classList.add('hidden');
-    renderTierToggle();
 }
-
-// ---------- tier toggle ----------
-// Shown as Quick / Precise. Free accounts always ask in Quick: picking Precise
-// explains it and links to the pricing page instead.
-
-const TIER_KEY = 'ollarai-beta-tier';
-const TIER_LABEL = { free: t('app.tier.free'), paid: t('app.tier.paid') };
-const tierUpsell = document.getElementById('tier-upsell');
-document.getElementById('tier-upsell-link').href = sitePath('/pricing/');
-
-// The tier sent with /query: null lets the server use the account's tier
-function selectedTier() {
-    if (isGuest()) return 'paid';
-    if (me?.tier !== 'paid') return null;
-    return storageGet(TIER_KEY) === 'free' ? 'free' : 'paid';
-}
-
-function renderTierToggle() {
-    const tier = selectedTier() || 'free';
-    document.querySelectorAll('#tier-toggle [data-tier]').forEach(btn => {
-        btn.setAttribute('aria-checked', String(btn.dataset.tier === tier));
-    });
-}
-
-document.querySelectorAll('#tier-toggle [data-tier]').forEach(btn => {
-    btn.addEventListener('click', () => {
-        if (!isPaidAccount()) {
-            tierUpsell.classList.toggle('hidden', btn.dataset.tier !== 'paid');
-            return;
-        }
-        storageSet(TIER_KEY, btn.dataset.tier);
-        renderTierToggle();
-        queryInput.focus();
-    });
-});
-
-// Quick vs Precise popover: hover opens it on desktop (CSS), a tap toggles it; outside tap / Escape closes
-const tierHelp = document.getElementById('tier-help');
-const tierHelpBtn = document.getElementById('tier-help-btn');
-function setTierHelp(open) {
-    tierHelp.classList.toggle('open', open);
-    tierHelpBtn.setAttribute('aria-expanded', String(open));
-}
-tierHelpBtn.addEventListener('click', e => {
-    e.stopPropagation();
-    setTierHelp(!tierHelp.classList.contains('open'));
-});
-document.addEventListener('click', e => { if (!tierHelp.contains(e.target)) setTierHelp(false); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') setTierHelp(false); });
 
 function routeByStatus() {
     if (me.status === 'approved') {
@@ -869,16 +794,9 @@ function errorMessage(error) {
     const detailMessage = typeof error.detail === 'string' ? null : error.detail?.message;
     switch (error.status) {
         case 0: return t('app.err.network');
-        case 403: return t('app.err.paid-unavailable');
         case 429:
             if (error.detail?.code === GUEST_USED) return t('app.err.guest-used');
             if (error.detail?.code === GUEST_BUSY) return t('app.err.guest-busy');
-            if (error.detail?.monthly_limit) {
-                return t('app.err.monthly-limit', { limit: error.detail.monthly_limit.toLocaleString(locale) });
-            }
-            if (error.detail?.event_total) {
-                return t('app.err.event-limit', { limit: error.detail.event_total.toLocaleString(locale) });
-            }
             if (error.detail?.daily_limit) {
                 return t('app.err.daily-limit', { limit: error.detail.daily_limit.toLocaleString(locale) });
             }
@@ -922,58 +840,13 @@ queryInput.addEventListener('keydown', (e) => {
 const queryExamples = document.getElementById('query-examples');
 // Set by the first question: chips arriving after it stay hidden
 let examplesDismissed = false;
-// Pro chips (share prices / market data, paid accounts on 정밀 답변 only): two hard ones, the next in turn
-// per load. Paid accounts get it in the box with Precise picked; free accounts are asked whether
-// to go to the pricing page.
-const proChips = proExampleQuestions(lang).map(proQuestion => {
-    const proChip = el('button', 'query-example query-example-pro');
-    proChip.type = 'button';
-    proChip.title = t('app.examples.pro.title');
-    proChip.appendChild(el('span', 'query-example-pro-badge', 'PRO'));
-    proChip.appendChild(el('span', null, proQuestion));
-    proChip.addEventListener('click', () => {
-        if (busy) return;
-        // A guest with the question left asks it in Precise anyway; one without signs in
-        if (!isPaidAccount() && !guestLeft()) {
-            (isGuest() ? guestDialog : proDialog).showModal();
-            return;
-        }
-        // Like the other chips it only fills the box, and switches the answer mode to Precise
-        if (!isGuest()) storageSet(TIER_KEY, 'paid');
-        renderTierToggle();
-        queryInput.value = proQuestion;
-        questionSource = 'example';
-        autoResize();
-        querySubmit.disabled = false;
-        queryInput.focus();
-    });
-    return proChip;
-});
-
-const proDialog = document.getElementById('pro-dialog');
-proDialog.querySelector('[data-action="cancel"]').addEventListener('click', () => proDialog.close());
-proDialog.querySelector('[data-action="confirm"]').addEventListener('click', () => {
-    window.location.href = sitePath('/pricing/');
-});
-// A click on the backdrop (outside the box) cancels
-proDialog.addEventListener('click', (e) => {
-    if (e.target === proDialog) proDialog.close();
-});
-
-// Server chips and Pro chips go up together, in random order, once /examples answers (or fails)
+// Server chips go up in random order once /examples answers (or fails)
 exampleQuestions(lang).then(questions => {
     const chips = questions.map(question => {
         const btn = el('button', 'query-example', question);
         btn.type = 'button';
         btn.addEventListener('click', () => {
             if (busy) return;
-            // These were checked on Quick the night before (ollarai_backend common/example_questions.py);
-            // on Precise some came back with a notice or no rows (2026-11-25, 5 of 56), so a paid account
-            // is switched to Quick for them, as a Pro chip switches it to Precise
-            if (me?.tier === 'paid') {
-                storageSet(TIER_KEY, 'free');
-                renderTierToggle();
-            }
             queryInput.value = btn.textContent.trim();
             questionSource = 'example';
             autoResize();
@@ -981,7 +854,7 @@ exampleQuestions(lang).then(questions => {
             queryInput.focus();
         });
         return btn;
-    }).concat(proChips);
+    });
     // Fisher-Yates shuffle
     for (let i = chips.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -1001,23 +874,21 @@ queryForm.addEventListener('submit', (e) => {
     }
     const source = questionSource;
     questionSource = 'typed';
-    ask(question, selectedTier(), true, source);
+    ask(question, true, source);
 });
 
 // The answer a typed question may follow up on ("그럼 SK하이닉스는?" after "삼성전자 3분기 영업이익"): the
 // open conversation's last one, sent as previous_history_id - the server writes a follow-up as a question
 // that stands alone (pipeline/follow_up.py) and leaves an unrelated one as it is.
-function previousHistoryId(source, followUp) {
-    if (!followUp || source !== 'typed') return null;
+function previousHistoryId(source) {
+    if (source !== 'typed') return null;
     return threadLastId;
 }
 
-// tier: null lets the server use the account's tier. fromInput clears the box on success.
-// followUp: false for a question asked again as it stands (the Precise retry).
-async function ask(question, tier, fromInput = false, source = 'typed', followUp = true) {
+// fromInput clears the box on success.
+async function ask(question, fromInput = false, source = 'typed') {
     setBusy(true);
     if (sharedToken) leaveShared();
-    tierUpsell.classList.add('hidden');
     examplesDismissed = true;
     queryExamples.classList.add('hidden');
     if (threadsStarted) queryTitle.classList.add('hidden');
@@ -1034,10 +905,10 @@ async function ask(question, tier, fromInput = false, source = 'typed', followUp
             const token = await turnstileToken(document.getElementById('guest-check'));
             if (token) headers = { 'X-Turnstile-Token': token };
         }
-        const previous = isGuest() ? null : previousHistoryId(source, followUp);
+        const previous = isGuest() ? null : previousHistoryId(source);
         const thread = isGuest() ? null : currentThread;
         const response = await api('/query', { method: 'POST', headers, body: {
-            question, language: 'auto', source, ...(tier ? { tier } : {}),
+            question, language: 'auto', source,
             ...(previous != null ? { previous_history_id: previous } : {}),
             ...(thread != null ? { thread_id: thread } : {}),
         } });
@@ -1131,7 +1002,7 @@ function createResultCard(question, createdAt = new Date()) {
 
     return {
         el: root,
-        // live: just asked on this page (not history), so it may offer a Precise retry;
+        // live: just asked on this page (not history) - a guest's gets the sign-in call;
         // feedback: the rating already given (history), 1 / -1
         showResponse(response, historyId = response.history_id, live = false, feedback = null) {
             clearInterval(timer);
@@ -1149,26 +1020,18 @@ function createResultCard(question, createdAt = new Date()) {
                 }
                 titleWrap.appendChild(line);
             }
-            // Mark which path (Quick / Precise) produced this answer
-            if (TIER_LABEL[response.tier]) {
-                header.appendChild(el('span', `tier-badge tier-badge-${response.tier}`, TIER_LABEL[response.tier]));
-            }
             body.replaceChildren();
             const parts = response.is_multi_query && response.queries?.length ? response.queries : [response];
             parts.forEach((part, i) => {
-                const loadAll = historyId != null && isPaidAccount()
+                const loadAll = historyId != null
                     ? () => api(`/history/${historyId}/rows?part=${i}`) : null;
                 const loadSummary = historyId != null ? () => api(`/history/${historyId}/summary?part=${i}`) : null;
                 const loadChart = historyId != null
                     ? (key) => api(`/history/${historyId}/chart?part=${i}&key=${encodeURIComponent(key)}`) : null;
                 body.appendChild(renderPart(part, response.is_multi_query, loadAll, loadSummary, loadChart));
             });
-            // A guest's answer: sign in to keep asking.
-            // A follow-up is asked again as the question it was answered as (it stands alone).
+            // A guest's answer: sign in to keep asking
             if (live && isGuest()) body.appendChild(guestCta());
-            else if (live && response.tier === 'free') {
-                body.appendChild(retryPrecise(response.follow_up?.rewritten ? response.follow_up.question_used : question));
-            }
             if (historyId != null) body.appendChild(feedbackBar(historyId, feedback));
         },
         showError(message) {
@@ -1176,29 +1039,6 @@ function createResultCard(question, createdAt = new Date()) {
             body.replaceChildren(notice(message, 'error'));
         },
     };
-}
-
-// Under a Quick answer: paid accounts ask the same question again in Precise,
-// free accounts get a link to the pricing page
-function retryPrecise(question) {
-    if (!isPaidAccount()) {
-        const link = el('a', 'result-retry');
-        link.href = sitePath('/pricing/');
-        link.appendChild(el('i', 'fas fa-lock text-xs'));
-        link.appendChild(el('span', null, t('result.retry-precise.locked')));
-        link.appendChild(el('i', 'fas fa-arrow-right text-xs'));
-        return link;
-    }
-    const btn = el('button', 'result-retry');
-    btn.type = 'button';
-    btn.appendChild(el('i', 'fas fa-rotate-right text-xs'));
-    btn.appendChild(el('span', null, t('result.retry-precise')));
-    btn.addEventListener('click', () => {
-        if (busy) return;
-        ask(question, 'paid', false, 'typed', false);
-        resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-    return btn;
 }
 
 // Under an answer: 도움이 됐나요? 👍 👎 (POST /history/{id}/feedback). A thumb is saved on the
@@ -1482,10 +1322,10 @@ function viewCells(result, view, cols) {
 }
 
 // display.transpose (a few rows of many figures, read down): the columns heading each original row,
-// and the figure columns that become rows. null: shown as is - also with held-back rows to preview.
+// and the figure columns that become rows. null: shown as is.
 function turnedColumns(result, cols) {
     const header = result.display?.transpose?.header;
-    if (!header || result.locked_rows) return null;
+    if (!header) return null;
     const heads = new Set(header);
     return { header: cols.filter(col => heads.has(col.index)), figures: cols.filter(col => !heads.has(col.index)) };
 }
@@ -1493,29 +1333,11 @@ function turnedColumns(result, cols) {
 // One original row's column title: its header cells' text ("2025.01 ~ 2025.12 · 연간 · 연결")
 const turnedTitle = (row, cols, header) => header.map(col => row[cols.indexOf(col)].text).filter(Boolean).join(' · ');
 
-// ---------- rows by account tier ----------
+// ---------- rows ----------
 
-// Paid tables open with this many rows; "more" shows the rest of what /query sent (SQL_EXEC_MAX_ROWS),
-// and past that, after a warning, every row comes from GET /history/{id}/rows. Free accounts get only
-// the server's first rows (FREE_MAX_ROWS); the others come as a count, ResultTable.locked_rows.
-const PAID_PAGE_ROWS = 100;
-const LOCKED_PREVIEW_ROWS = 5;
-
-const isPaidAccount = () => me?.tier === 'paid';
-
-// Blurred stand-ins for held-back rows: shown rows with their digits scrambled - the real ones never reach the page
-function lockedPreview(cells, count, numericCols) {
-    return Array.from({ length: count }, (_, i) => {
-        const tr = el('tr', 'is-locked');
-        tr.setAttribute('aria-hidden', 'true');
-        tr.style.opacity = String(1 - i * 0.15);
-        cells[i % cells.length].forEach((cell, j) => {
-            const text = cell.text.replace(/\d/g, d => String((Number(d) * 7 + i + j) % 10));
-            tr.appendChild(el('td', numericCols[j] ? 'is-num' : '', text));
-        });
-        return tr;
-    });
-}
+// Tables open with this many rows; "more" shows the rest of what /query sent (SQL_EXEC_MAX_ROWS), and past
+// that, after a warning, every row comes from GET /history/{id}/rows - every account (all free since 2026-12-20).
+const PAGE_ROWS = 100;
 
 // Share prices (ResultTable.price): where they come from and that they are approximate, under the table
 function priceNote(price) {
@@ -1692,16 +1514,13 @@ function renderTableCard(result, loadAll, loadChart) {
     // the viewer's own choice is kept for the other tables, and the toggle still switches every table.
     const asked = VIEW_CURRENCIES.includes(result.money?.currency_asked) ? result.money.currency_asked : null;
     let view = toggleable ? (asked || selectedCurrency()) : null;
-    const locked = result.locked_rows || 0;
-    const lockedLabel = `${locked}${result.truncated ? '+' : ''}`;
-    let shown = Math.min(result.rows.length, PAID_PAGE_ROWS);
+    let shown = Math.min(result.rows.length, PAGE_ROWS);
 
     const toolbar = el('div', 'flex items-center justify-between gap-3 px-4 py-3 border-b border-white/5 text-xs text-slate-400');
     const rowCount = el('span', 'tabular-nums');
     const countRows = () => {
         const n = result.rows.length;
-        rowCount.textContent = locked ? t('result.rows.of', { n, total: `${n + locked}${result.truncated ? '+' : ''}` })
-            : t(result.truncated ? 'result.rows.top' : 'result.rows', { n });
+        rowCount.textContent = t(result.truncated ? 'result.rows.top' : 'result.rows', { n });
     };
     countRows();
     toolbar.appendChild(rowCount);
@@ -1711,7 +1530,7 @@ function renderTableCard(result, loadAll, loadChart) {
         toggle = currencyToggle(view);
         actions.appendChild(toggle.el);
     }
-    // Every plan: the CSV holds only the rows shown (free accounts get FREE_MAX_ROWS; locked ones arrive as a count).
+    // The CSV holds the rows /query sent.
     // Share-price results (ResultTable.price): no CSV / copy-all - figures are not handed out in bulk
     if (!result.price?.restricted) {
         const copyBtn = el('button', 'hover:text-white transition', t('result.csv'));
@@ -1842,7 +1661,6 @@ function renderTableCard(result, loadAll, loadChart) {
             if (charted) tr.appendChild(chartTd(result.charts.rows[r] || [], tr, loadChart));
             tbody.appendChild(tr);
         });
-        if (locked) tbody.append(...lockedPreview(cells, Math.min(locked, LOCKED_PREVIEW_ROWS), numericCols));
         table.replaceChildren(thead, tbody);
     }
     draw();
@@ -1853,16 +1671,6 @@ function renderTableCard(result, loadAll, loadChart) {
             toggle.mark(view);
             draw();
         });
-    }
-
-    if (locked) {
-        const cta = el('a', 'result-locked');
-        cta.href = sitePath('/pricing/');
-        cta.appendChild(el('i', 'fas fa-lock'));
-        cta.appendChild(el('span', null, t('result.locked', { n: lockedLabel })));
-        cta.appendChild(el('i', 'fas fa-arrow-right text-xs'));
-        card.appendChild(cta);
-        return card;
     }
 
     // 100 rows -> the rest /query sent -> (warned) every row

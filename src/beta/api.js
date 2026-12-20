@@ -17,7 +17,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 export const LOGIN_PATH = '/login/';
 export const APP_PATH = '/app/';
 
-// Guest mode: someone signed out may ask one question in Precise without signing in. The first
+// Guest mode: someone signed out may ask one question without signing in. The first
 // question signs this browser in as an anonymous Supabase user (JWT is_anonymous = true), and the
 // API holds the guest limits (one question per guest, per IP per day, every guest per day). Off
 // until the API supports guests - an anonymous token would otherwise be taken for a free account.

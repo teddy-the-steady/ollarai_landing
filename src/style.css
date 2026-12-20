@@ -56,7 +56,6 @@
 
     --primary-text: var(--primary-green);       /* brand green as text / links */
     --brand-text: var(--primary-green-light);
-    --pro-text: rgb(190, 238, 170);
     --accent-text: rgb(252, 211, 77);           /* amber: warnings, source-link hover */
     --error-text: rgb(252, 165, 165);
 }
@@ -91,7 +90,6 @@
 
     --primary-text: rgb(56, 128, 30);
     --brand-text: rgb(56, 128, 30);
-    --pro-text: rgb(46, 110, 24);
     --accent-text: rgb(180, 83, 9);
     --error-text: rgb(185, 28, 28);
 }
@@ -556,68 +554,8 @@ html[lang="ja"] body {
     background: rgb(var(--c-white) / 0.1);
     color: rgb(var(--c-white));
 }
-.tier-toggle button[data-tier="paid"][aria-checked="true"] {
-    background: rgba(116, 210, 78, 0.18);
-    color: var(--brand-text);
-}
-
-.tier-lock { margin-right: 0.35rem; font-size: 0.65rem; }
-
-/* Quick vs Precise popover next to the toggle (opens upward, over the input) */
-.tier-help { position: relative; flex-shrink: 0; }
-.tier-help.hidden { display: none; }
-.tier-help-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    font-size: 0.85rem;
-    color: rgb(var(--c-slate-500));
-    transition: color 0.2s;
-}
-.tier-help-btn:hover, .tier-help.open .tier-help-btn { color: rgb(var(--c-white)); }
-.tier-help-pop {
-    position: absolute;
-    bottom: calc(100% + 0.6rem);
-    left: -6rem;
-    z-index: 30;
-    width: min(20rem, calc(100vw - 2rem));
-    padding: 0.85rem 1rem;
-    border-radius: 0.9rem;
-    font-size: 0.78rem;
-    line-height: 1.6;
-    color: rgb(var(--c-slate-300));
-    background: var(--surface);
-    border: 1px solid rgb(var(--c-white) / 0.12);
-    box-shadow: 0 12px 32px var(--shadow-pop);
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(4px);
-    transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
-}
-.tier-help.open .tier-help-pop { opacity: 1; visibility: visible; transform: none; }
-@media (hover: hover) {
-    .tier-help:hover .tier-help-pop { opacity: 1; visibility: visible; transform: none; }
-}
-.tier-help-pop dt {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-weight: 600;
-    color: rgb(var(--c-white));
-}
-.tier-help-pop dd { margin: 0.15rem 0 0; }
-.tier-help-pop dd + dt { margin-top: 0.65rem; }
-/* Phones: anchor to the input's bottom row and span its width, so it never runs off either edge */
-@media (max-width: 639px) {
-    .query-actions { position: relative; }
-    .tier-help { position: static; }
-    .tier-help-pop { left: 0; right: 0; width: auto; }
-}
-
-/* Free accounts picking Precise: what it is + pricing link */
-.tier-upsell {
+/* Under a guest's answer: sign in to keep asking */
+.guest-cta {
     display: flex;
     gap: 0.6rem;
     margin-top: 0.75rem;
@@ -629,10 +567,10 @@ html[lang="ja"] body {
     background: rgba(116, 210, 78, 0.08);
     border: 1px solid rgba(116, 210, 78, 0.25);
 }
-.tier-upsell.hidden { display: none; }
-.tier-upsell > i { color: var(--brand-text); }
+.guest-cta.hidden { display: none; }
+.guest-cta > i { color: var(--brand-text); }
 
-/* Under a Quick answer: ask again in Precise */
+/* A text button under an answer (share management, "ask again" on a shared page) */
 .result-retry {
     display: inline-flex;
     align-items: center;
@@ -645,21 +583,6 @@ html[lang="ja"] body {
     transition: opacity 0.2s;
 }
 .result-retry:hover { opacity: 1; }
-
-.tier-badge {
-    flex-shrink: 0;
-    margin-top: 0.3rem;
-    padding: 0.15rem 0.6rem;
-    border-radius: 9999px;
-    font-size: 0.7rem;
-    font-weight: 600;
-    border: 1px solid rgb(var(--c-white) / 0.12);
-    color: rgb(var(--c-slate-400));
-}
-.tier-badge-paid {
-    border-color: rgba(116, 210, 78, 0.35);
-    color: var(--brand-text);
-}
 
 /* Legal pages: "at a glance" summary and archived-version banner */
 .legal-content .legal-summary {
@@ -789,32 +712,7 @@ html[lang="ja"] body {
     background: rgba(116, 210, 78, 0.12);
     border-color: rgba(116, 210, 78, 0.35);
 }
-/* Pro chip (share prices / market data): tinted in the brand green, unlike the neutral free ones */
-.query-example-pro {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding-left: 0.45rem;
-    color: var(--pro-text);
-    background: rgba(116, 210, 78, 0.08);
-    border-color: rgba(116, 210, 78, 0.45);
-}
-.query-example-pro:hover {
-    color: rgb(var(--c-white));
-    background: rgba(116, 210, 78, 0.18);
-    border-color: rgba(116, 210, 78, 0.7);
-}
-.query-example-pro-badge {
-    padding: 0.1rem 0.45rem;
-    border-radius: 9999px;
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    color: rgb(15, 23, 42);
-    background: linear-gradient(135deg, var(--primary-green-light), var(--primary-green-dark));
-}
-
-/* Free accounts clicking the Pro chip: go to the pricing page? */
+/* Small dialogs (guests signing in, sharing) */
 .pro-dialog {
     width: min(26rem, calc(100vw - 2rem));
     margin: auto;
@@ -1056,27 +954,6 @@ html[lang="ja"] body {
 .feedback-submit:hover { background: rgba(116, 210, 78, 0.12); }
 .feedback-submit:disabled { opacity: 0.5; }
 
-/* Result rows by account tier: blurred rows held back from free accounts, paid "more rows" */
-.result-table tr.is-locked td {
-    filter: blur(5px);
-    user-select: none;
-    pointer-events: none;
-}
-.result-table tbody tr.is-locked:hover td { background: none; }
-.result-locked {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 0.85rem 1rem;
-    border-top: 1px solid rgb(var(--c-white) / 0.05);
-    background: rgba(116, 210, 78, 0.06);
-    color: var(--brand-text);
-    font-size: 0.8rem;
-    font-weight: 600;
-    transition: background-color 0.2s;
-}
-.result-locked:hover { background: rgba(116, 210, 78, 0.12); }
 .result-more {
     display: block;
     width: 100%;

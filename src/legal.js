@@ -33,14 +33,3 @@ document.querySelectorAll('[data-lang-menu]').forEach(wrap => {
     });
     document.addEventListener('click', e => { if (!wrap.contains(e.target)) close(); });
 });
-
-// The app's event badge links here with ?event_until=<expires_at>, since mobile has no room for the date
-const eventUntil = document.getElementById('event-until');
-const until = new Date(new URLSearchParams(window.location.search).get('event_until') || NaN);
-if (eventUntil && !isNaN(until)) {
-    const date = new Intl.DateTimeFormat(document.documentElement.lang, { month: 'long', day: 'numeric' }).format(until);
-    eventUntil.textContent = eventUntil.dataset.text.replace('{date}', date);
-    eventUntil.classList.replace('hidden', 'block');
-    // The banner itself is hidden for everyone else: the event no longer takes new sign-ups
-    document.getElementById('event-banner')?.classList.remove('hidden');
-}
