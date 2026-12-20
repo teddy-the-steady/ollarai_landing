@@ -1,5 +1,8 @@
 import './legal.js';
 import { issueBillingKey, readRedirect } from './beta/portone.js';
+import { applyQuotaSwitch } from './quotaSwitch.js';
+
+applyQuotaSwitch();
 
 // Pro checkout on the pricing pages. The dialog shows the notices and takes the consents the terms
 // promise on the checkout screen, then:

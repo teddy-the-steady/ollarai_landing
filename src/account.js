@@ -1,3 +1,4 @@
+import { quotaSwitched } from './quotaSwitch.js';
 import './style.css';
 import './theme.js';
 import { supabase, api, ApiError, signOut, LOGIN_PATH, loginUrl, isMemberSession } from './beta/api.js';
@@ -173,10 +174,13 @@ function grantCard() {
     return section;
 }
 
-function freeCard(previous) {
+function freeCard(previous, dailyLimit) {
     const section = card(t('account.plan'));
     section.appendChild(el('h2', 'text-xl font-bold text-white', t('account.plan.free')));
-    section.appendChild(el('p', 'account-note', t('account.plan.free.desc')));
+    // the server's cap (/me free_daily_limit: 100 until the terms of 2026-12-27, 10 from then); Pro on sale from then
+    const desc = [dailyLimit != null ? t('account.plan.free.desc', { n: dailyLimit.toLocaleString(locale) }) : '',
+                  quotaSwitched() ? t('account.plan.free.pro') : ''].filter(Boolean).join(' ');
+    if (desc) section.appendChild(el('p', 'account-note', desc));
     if (previous) {
         section.appendChild(el('p', 'account-note', t('account.plan.free.expired', { date: formatDate(previous.current_period_end) })));
     }
@@ -199,7 +203,7 @@ function render(me) {
     if (sub?.active) nodes.push(subscriptionCard(sub));
     else if (me.paid_source === 'grant') nodes.push(grantCard());
     // a launch-event account is a free one: its credits were for 정밀 답변, which every answer is since 2026-12-20
-    else nodes.push(freeCard(sub));
+    else nodes.push(freeCard(sub, me.free_daily_limit));
 
     // A subscriber / grant's month (server PAID_MONTHLY_QUERY_LIMIT)
     if (me.monthly_limit != null) {

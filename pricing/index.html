@@ -52,7 +52,9 @@
     <main class="pt-36 pb-24">
         <div class="container mx-auto px-6 max-w-4xl">
             <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">요금 안내</h1>
-            <p class="text-slate-400 mb-12">모든 기능은 똑같아요. 질문할 수 있는 횟수만 달라요.</p>
+            <p data-after-switch class="hidden text-slate-400 mb-12">모든 기능은 똑같아요. 질문할 수 있는 횟수만 달라요.</p>
+            <p data-before-switch class="text-slate-400 mb-6">지금은 모든 기능을 무료로 쓸 수 있어요.</p>
+            <p data-before-switch class="pricing-event mb-12 rounded-2xl px-5 py-4 text-sm leading-relaxed text-slate-300" style="background-color: rgba(116, 210, 78, 0.1); border: 1px solid rgba(116, 210, 78, 0.3);"><strong class="text-white">12월 27일부터 요금제가 바뀌어요</strong> · Free는 하루 10회, Pro(월 9,900원)는 한 달 1,000회까지 질문할 수 있고, 결과가 표로 나온 질문만 횟수로 세요. 기능은 두 요금제가 똑같아요. 그 전까지는 지금처럼 하루 100회까지 무료예요 (<a href="/terms/" class="underline underline-offset-2">개정 이용약관 보기</a>).</p>
 
             <!-- Plans: free and paid differ only in counts (2026-12-20). Limits must match the server (FREE_DAILY_QUERY_LIMIT,
                  PAID_MONTHLY_QUERY_LIMIT, PAID_DAILY_QUERY_LIMIT; only questions answered with a table count) and stay the same
@@ -64,7 +66,8 @@
                     <p class="mt-3 text-3xl font-extrabold text-white">0원</p>
                     <p class="mt-1 text-sm text-slate-500">결제 정보 없이 가입만 하면 돼요</p>
                     <ul class="pricing-features">
-                        <li>하루 10회까지 질문</li>
+                        <li data-after-switch class="hidden">하루 10회까지 질문</li>
+                        <li data-before-switch>하루 100회까지 질문</li>
                         <li>결과 표 전체 보기</li>
                         <li>원화·달러 금액 전환</li>
                         <li data-guest-mode class="hidden">가입 전에도 <strong>한 번</strong> 질문해 보기</li>
@@ -74,6 +77,7 @@
 
                 <section class="pricing-plan pricing-plan-paid">
                     <h2 class="text-lg font-semibold text-white">Pro</h2>
+                    <div data-after-switch class="hidden">
                     <p class="mt-3 text-3xl font-extrabold text-white">9,900원<span class="text-base font-medium text-slate-400"> / 월</span></p>
                     <p class="mt-1 text-sm text-slate-500">부가세 포함 · 매월 자동 갱신 · 언제든 해지</p>
                     <ul class="pricing-features">
@@ -81,6 +85,16 @@
                         <li><strong>한 달 1,000회</strong>까지 질문 (하루 최대 100회)</li>
                     </ul>
                     <button type="button" id="subscribe-btn" class="pricing-cta pricing-cta-primary">구독하기</button>
+                    </div>
+                    <div data-before-switch>
+                    <p class="mt-3 text-3xl font-extrabold text-white">출시 예정</p>
+                    <p class="mt-1 text-sm text-slate-500">12월 27일부터 구독할 수 있어요</p>
+                    <ul class="pricing-features">
+                        <li>Free의 모든 기능</li>
+                        <li><strong>한 달 1,000회</strong>까지 질문 (하루 최대 100회)</li>
+                    </ul>
+                    <button type="button" class="pricing-cta pricing-cta-primary" disabled>12월 27일부터</button>
+                    </div>
                 </section>
             </div>
 
@@ -88,9 +102,10 @@
                 <h2 id="limits">이용 한도</h2>
                 <ul>
                     <li data-guest-mode class="hidden">로그인하지 않아도 한 번 질문해 볼 수 있어요. 더 질문하려면 로그인해야 해요. 같은 IP 주소와 하루 전체 이용량에도 한도가 있어서, 질문이 몰리면 잠시 로그인 없이 질문할 수 없을 수 있어요. 오류로 답을 드리지 못하면 질문 기회는 그대로 남아요.</li>
-                    <li>결과가 표로 나온 질문만 횟수로 세요. 답할 수 없다고 안내하거나, 되묻거나, 결과가 없거나, 오류로 답을 드리지 못한 질문은 세지 않아요.</li>
-                    <li>Free는 하루 10회까지 질문할 수 있고, 매일 0시(한국 시간)에 초기화돼요.</li>
-                    <li>Pro는 한 달 1,000회까지 질문할 수 있고, 매월 1일 0시(한국 시간)에 초기화돼요. 하루에는 100회까지 질문할 수 있어요.</li>
+                    <li data-before-switch>12월 26일까지는 하루 100회까지 질문할 수 있고, 매일 0시(한국 시간)에 초기화돼요.</li>
+                    <li data-after-switch class="hidden">결과가 표로 나온 질문만 횟수로 세요. 답할 수 없다고 안내하거나, 되묻거나, 결과가 없거나, 오류로 답을 드리지 못한 질문은 세지 않아요.</li>
+                    <li data-after-switch class="hidden">Free는 하루 10회까지 질문할 수 있고, 매일 0시(한국 시간)에 초기화돼요.</li>
+                    <li data-after-switch class="hidden">Pro는 한 달 1,000회까지 질문할 수 있고, 매월 1일 0시(한국 시간)에 초기화돼요. 하루에는 100회까지 질문할 수 있어요.</li>
                     <li>결과 표는 100행까지 먼저 보여 드리고, 더 보기로 전체 결과까지 불러올 수 있어요. 결과가 아주 많으면 불러오는 데 시간이 걸릴 수 있어요.</li>
                 </ul>
 

@@ -136,7 +136,7 @@ function routeByStatus() {
 async function loadMe() {
     const { data: { session } } = await supabase.auth.getSession();
     me = await api('/me');
-    // A guest's anonymous user, whatever /me says: never the account menu or a free account's 10 a day
+    // A guest's anonymous user, whatever /me says: never the account menu or a free account's daily cap
     if (session?.user?.is_anonymous) {
         me.is_guest = true;
         me.guest_left ??= 0;

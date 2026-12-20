@@ -52,7 +52,9 @@
     <main class="pt-36 pb-24">
         <div class="container mx-auto px-6 max-w-4xl">
             <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">Pricing</h1>
-            <p class="text-slate-400 mb-12">Every feature is the same on both plans. Only the number of questions differs.</p>
+            <p data-after-switch class="hidden text-slate-400 mb-12">Every feature is the same on both plans. Only the number of questions differs.</p>
+            <p data-before-switch class="text-slate-400 mb-6">Every feature is free for now.</p>
+            <p data-before-switch class="pricing-event mb-12 rounded-2xl px-5 py-4 text-sm leading-relaxed text-slate-300" style="background-color: rgba(116, 210, 78, 0.1); border: 1px solid rgba(116, 210, 78, 0.3);"><strong class="text-white">Plans change on December 27</strong> · Free lets you ask 10 questions a day and Pro ($7.99 a month) 1,000 a month, counting only questions answered with a result table. Both plans have the same features. Until then, you can still ask up to 100 questions a day for free (<a href="/en/terms/" class="underline underline-offset-2">see the revised Terms</a>).</p>
 
             <!-- Plans: free and paid differ only in counts (2026-12-20). Limits must match the server (FREE_DAILY_QUERY_LIMIT,
                  PAID_MONTHLY_QUERY_LIMIT, PAID_DAILY_QUERY_LIMIT; only questions answered with a table count) and stay the same
@@ -64,7 +66,8 @@
                     <p class="mt-3 text-3xl font-extrabold text-white">$0</p>
                     <p class="mt-1 text-sm text-slate-500">No payment details needed - just sign up</p>
                     <ul class="pricing-features">
-                        <li>Up to 10 questions a day</li>
+                        <li data-after-switch class="hidden">Up to 10 questions a day</li>
+                        <li data-before-switch>Up to 100 questions a day</li>
                         <li>Full result tables</li>
                         <li>Show amounts in KRW or USD</li>
                         <li data-guest-mode class="hidden"><strong>1 question</strong> even before you sign up</li>
@@ -74,6 +77,7 @@
 
                 <section class="pricing-plan pricing-plan-paid">
                     <h2 class="text-lg font-semibold text-white">Pro</h2>
+                    <div data-after-switch class="hidden">
                     <p class="mt-3 text-3xl font-extrabold text-white">$7.99<span class="text-base font-medium text-slate-400"> / month</span></p>
                     <p class="mt-1 text-sm text-slate-500">Plus applicable taxes · Renews monthly · Cancel anytime</p>
                     <ul class="pricing-features">
@@ -81,6 +85,16 @@
                         <li><strong>Up to 1,000 questions a month</strong> (up to 100 a day)</li>
                     </ul>
                     <button type="button" id="subscribe-btn" class="pricing-cta pricing-cta-primary">Subscribe</button>
+                    </div>
+                    <div data-before-switch>
+                    <p class="mt-3 text-3xl font-extrabold text-white">Coming soon</p>
+                    <p class="mt-1 text-sm text-slate-500">Subscriptions open on December 27</p>
+                    <ul class="pricing-features">
+                        <li>Everything in Free</li>
+                        <li><strong>Up to 1,000 questions a month</strong> (up to 100 a day)</li>
+                    </ul>
+                    <button type="button" class="pricing-cta pricing-cta-primary" disabled>From December 27</button>
+                    </div>
                 </section>
             </div>
 
@@ -88,9 +102,10 @@
                 <h2 id="limits">Usage limits</h2>
                 <ul>
                     <li data-guest-mode class="hidden">Without signing in, you can ask one question. You need to sign in to keep asking. There are also limits per IP address and per day across all visitors, so when many people are asking, questions without signing in may be paused for a while. If an error keeps us from answering, you keep your question.</li>
-                    <li>Only questions answered with a result table count. Questions we decline, ask back about, find no results for, or can't answer because of an error don't count.</li>
-                    <li>On Free, you can ask up to 10 questions a day; the count resets at midnight Korea time.</li>
-                    <li>On Pro, you can ask up to 1,000 questions a month, reset on the 1st of each month at midnight Korea time, and up to 100 a day.</li>
+                    <li data-before-switch>Until December 26, you can ask up to 100 questions a day; the count resets at midnight Korea time.</li>
+                    <li data-after-switch class="hidden">Only questions answered with a result table count. Questions we decline, ask back about, find no results for, or can't answer because of an error don't count.</li>
+                    <li data-after-switch class="hidden">On Free, you can ask up to 10 questions a day; the count resets at midnight Korea time.</li>
+                    <li data-after-switch class="hidden">On Pro, you can ask up to 1,000 questions a month, reset on the 1st of each month at midnight Korea time, and up to 100 a day.</li>
                     <li>Tables show the first 100 rows, and you can load the full result from there. Very large results may take a while to load.</li>
                 </ul>
 
