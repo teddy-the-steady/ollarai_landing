@@ -39,6 +39,7 @@ export default defineConfig(({ command, mode }) => {
           termsArchive20261120: resolve(root, 'terms/2026-11-20/index.html'),
           termsArchive20261125: resolve(root, 'terms/2026-11-25/index.html'),
           termsArchive20261207: resolve(root, 'terms/2026-12-07/index.html'),
+          termsArchive20261218: resolve(root, 'terms/2026-12-18/index.html'),
           pricing: resolve(root, 'pricing/index.html'),
           pricingEn: resolve(root, 'en/pricing/index.html'),
           pricingJa: resolve(root, 'ja/pricing/index.html'),

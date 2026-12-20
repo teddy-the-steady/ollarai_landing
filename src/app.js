@@ -97,8 +97,8 @@ function renderAccount() {
     emailEl.textContent = me.email || '';
     emailEl.classList.toggle('md:inline', !!me.email);
 
-    // The daily cap (free_daily_limit - every account but a subscriber / grant, internal or guest), shown only
-    // once FREE_WARN_RATIO of it is used. Pro is coming soon: paid accounts aren't counted.
+    // The daily cap (free_daily_limit - a free account's day, a subscriber / grant's daily ceiling; none for an
+    // internal account or a guest), shown only once FREE_WARN_RATIO of it is used.
     const badge = document.getElementById('usage-badge');
     // Each badge has a full text (desktop, and the tooltip) and a short one for mobile
     let badgeText = null;
@@ -136,7 +136,7 @@ function routeByStatus() {
 async function loadMe() {
     const { data: { session } } = await supabase.auth.getSession();
     me = await api('/me');
-    // A guest's anonymous user, whatever /me says: never the account menu or a free account's 100 a day
+    // A guest's anonymous user, whatever /me says: never the account menu or a free account's 10 a day
     if (session?.user?.is_anonymous) {
         me.is_guest = true;
         me.guest_left ??= 0;
@@ -799,6 +799,9 @@ function errorMessage(error) {
             if (error.detail?.code === GUEST_BUSY) return t('app.err.guest-busy');
             if (error.detail?.daily_limit) {
                 return t('app.err.daily-limit', { limit: error.detail.daily_limit.toLocaleString(locale) });
+            }
+            if (error.detail?.monthly_limit) {
+                return t('app.err.monthly-limit', { limit: error.detail.monthly_limit.toLocaleString(locale) });
             }
             return t('app.err.rate-limit');
         case 503: return detailMessage || t('app.err.unavailable');

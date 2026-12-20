@@ -201,6 +201,16 @@ function render(me) {
     // a launch-event account is a free one: its credits were for 정밀 답변, which every answer is since 2026-12-20
     else nodes.push(freeCard(sub));
 
+    // A subscriber / grant's month (server PAID_MONTHLY_QUERY_LIMIT)
+    if (me.monthly_limit != null) {
+        const usage = card(t('account.usage'));
+        usage.appendChild(el('p', 'text-white tabular-nums', t('account.usage.value', {
+            used: (me.used_this_month ?? 0).toLocaleString(locale),
+            limit: me.monthly_limit.toLocaleString(locale),
+        })));
+        nodes.push(usage);
+    }
+
     if (sub && sub.provider !== 'manual') {
         const refund = el('p', 'text-sm text-slate-500 leading-relaxed px-1');
         refund.innerHTML = t('account.refund', { refund: sitePath('/terms/#refund') });
