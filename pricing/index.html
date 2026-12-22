@@ -54,9 +54,9 @@
             <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">요금 안내</h1>
             <p data-after-switch class="hidden text-slate-400 mb-12">모든 기능은 똑같아요. 질문할 수 있는 횟수만 달라요.</p>
             <p data-before-switch class="text-slate-400 mb-6">지금은 모든 기능을 무료로 쓸 수 있어요.</p>
-            <p data-before-switch class="pricing-event mb-12 rounded-2xl px-5 py-4 text-sm leading-relaxed text-slate-300" style="background-color: rgba(116, 210, 78, 0.1); border: 1px solid rgba(116, 210, 78, 0.3);"><strong class="text-white">12월 27일부터 요금제가 바뀌어요</strong> · Free는 하루 10회, Pro(월 9,900원)는 한 달 1,000회까지 질문할 수 있고, 결과가 표로 나온 질문만 횟수로 세요. 기능은 두 요금제가 똑같아요. 그 전까지는 지금처럼 하루 100회까지 무료예요 (<a href="/terms/" class="underline underline-offset-2">개정 이용약관 보기</a>).</p>
+            <p data-before-switch class="pricing-event mb-12 rounded-2xl px-5 py-4 text-sm leading-relaxed text-slate-300" style="background-color: rgba(116, 210, 78, 0.1); border: 1px solid rgba(116, 210, 78, 0.3);"><strong class="text-white">12월 27일부터 요금제가 바뀌어요</strong> · Free는 하루 10회·한 달 50회, Pro(월 9,900원)는 한 달 1,000회까지 질문할 수 있고, 결과가 표로 나온 질문만 횟수로 세요. 기능은 두 요금제가 똑같아요. 그 전까지는 지금처럼 하루 100회까지 무료예요 (<a href="/terms/" class="underline underline-offset-2">개정 이용약관 보기</a>).</p>
 
-            <!-- Plans: free and paid differ only in counts (2026-12-20). Limits must match the server (FREE_DAILY_QUERY_LIMIT,
+            <!-- Plans: free and paid differ only in counts (2026-12-20). Limits must match the server (FREE_DAILY_QUERY_LIMIT, FREE_MONTHLY_QUERY_LIMIT,
                  PAID_MONTHLY_QUERY_LIMIT, PAID_DAILY_QUERY_LIMIT; only questions answered with a table count) and stay the same
                  in /pricing/, /en/pricing/, /ja/pricing/ - terms 제7조, 제8조, 제12조. [data-guest-mode]: the question without
                  signing in (server GUEST_*), shown only in a VITE_GUEST_MODE=on build (src/pricing.js) -->
@@ -66,7 +66,7 @@
                     <p class="mt-3 text-3xl font-extrabold text-white">0원</p>
                     <p class="mt-1 text-sm text-slate-500">결제 정보 없이 가입만 하면 돼요</p>
                     <ul class="pricing-features">
-                        <li data-after-switch class="hidden">하루 10회까지 질문</li>
+                        <li data-after-switch class="hidden">하루 10회, 한 달 50회까지 질문</li>
                         <li data-before-switch>하루 100회까지 질문</li>
                         <li>결과 표 전체 보기</li>
                         <li>원화·달러 금액 전환</li>
@@ -104,7 +104,7 @@
                     <li data-guest-mode class="hidden">로그인하지 않아도 한 번 질문해 볼 수 있어요. 더 질문하려면 로그인해야 해요. 같은 IP 주소와 하루 전체 이용량에도 한도가 있어서, 질문이 몰리면 잠시 로그인 없이 질문할 수 없을 수 있어요. 오류로 답을 드리지 못하면 질문 기회는 그대로 남아요.</li>
                     <li data-before-switch>12월 26일까지는 하루 100회까지 질문할 수 있고, 매일 0시(한국 시간)에 초기화돼요.</li>
                     <li data-after-switch class="hidden">결과가 표로 나온 질문만 횟수로 세요. 답할 수 없다고 안내하거나, 되묻거나, 결과가 없거나, 오류로 답을 드리지 못한 질문은 세지 않아요.</li>
-                    <li data-after-switch class="hidden">Free는 하루 10회까지 질문할 수 있고, 매일 0시(한국 시간)에 초기화돼요.</li>
+                    <li data-after-switch class="hidden">Free는 하루 10회, 한 달 50회까지 질문할 수 있어요. 하루 횟수는 매일 0시, 한 달 횟수는 매월 1일 0시(한국 시간)에 초기화돼요.</li>
                     <li data-after-switch class="hidden">Pro는 한 달 1,000회까지 질문할 수 있고, 매월 1일 0시(한국 시간)에 초기화돼요. 하루에는 100회까지 질문할 수 있어요.</li>
                     <li>결과 표는 100행까지 먼저 보여 드리고, 더 보기로 전체 결과까지 불러올 수 있어요. 결과가 아주 많으면 불러오는 데 시간이 걸릴 수 있어요.</li>
                 </ul>
@@ -114,7 +114,7 @@
                     <li>첫 결제일부터 1개월 단위로 이용하며, 해지하지 않으면 매월 같은 날 자동으로 결제돼요(<a href="/terms/#recurring">이용약관 제9조</a>).</li>
                     <li>원화 결제(9,900원)는 국내 결제대행사(PG)를 통해, 해외 결제($7.99, 세금은 지역에 따라 별도)는 Creem을 통해 처리돼요(<a href="/terms/#fees">제8조</a>).</li>
                     <li>구독 관리 화면에서 언제든 해지할 수 있고, 이미 결제한 기간이 끝날 때까지 유료 기능을 계속 쓸 수 있어요(<a href="/terms/#cancellation">제11조</a>).</li>
-                    <li>결제일부터 7일 안에 청약을 철회할 수 있어요. 다만 그 기간에 하루라도 Free 한도(하루 10회)를 넘겨 질문했다면 청약철회가 제한돼요(<a href="/terms/#refund">제12조</a>).</li>
+                    <li>결제일부터 7일 안에 청약을 철회할 수 있어요. 다만 결제 후 하루라도 Free 한도(하루 10회)를 넘겨 질문했거나 결제 후 질문이 Free의 한 달 한도(50회)를 넘었다면 청약철회가 제한돼요(<a href="/terms/#refund">제12조</a>).</li>
                 </ul>
                 <p>문의: <a href="mailto:contact@ollarai.com">contact@ollarai.com</a></p>
             </article>
@@ -135,7 +135,7 @@
                 <dt>해지</dt><dd>구독 관리 화면에서 언제든지. 이미 결제한 기간이 끝날 때까지 유료 기능을 쓸 수 있어요</dd>
             </dl>
             <ul class="subscribe-notes">
-                <li>결제일부터 7일 안에 청약을 철회할 수 있어요. 다만 그 기간에 <strong>하루라도 Free 한도(하루 10회)를 넘겨 질문했다면 청약철회가 제한</strong>돼요. 결제 전에 무료 플랜으로 먼저 써 볼 수 있어요(<a href="/terms/#refund" target="_blank" rel="noopener">이용약관 제12조</a>).</li>
+                <li>결제일부터 7일 안에 청약을 철회할 수 있어요. 다만 <strong>결제 후 하루라도 Free 한도(하루 10회)를 넘겨 질문했거나 결제 후 질문이 Free의 한 달 한도(50회)를 넘었다면 청약철회가 제한</strong>돼요. 결제 전에 무료 플랜으로 먼저 써 볼 수 있어요(<a href="/terms/#refund" target="_blank" rel="noopener">이용약관 제12조</a>).</li>
                 <li>만 19세 미만이라면 결제 전에 법정대리인의 동의가 필요해요(<a href="/terms/#minors" target="_blank" rel="noopener">제13조</a>).</li>
                 <li>결제는 KG이니시스(포트원)의 카드 등록 창에서 진행돼요. 카드 정보는 결제대행사가 처리하며 <span class="pretendard">올라</span><span class="ollarai-brand-bold">AI</span>는 저장하지 않아요.</li>
             </ul>

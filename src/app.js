@@ -98,7 +98,7 @@ function renderAccount() {
     emailEl.classList.toggle('md:inline', !!me.email);
 
     // The daily cap (free_daily_limit - a free account's day, a subscriber / grant's daily ceiling; none for an
-    // internal account or a guest), shown only once FREE_WARN_RATIO of it is used.
+    // internal account or a guest) and the month's (monthly_limit), shown only once FREE_WARN_RATIO of one is used.
     const badge = document.getElementById('usage-badge');
     // Each badge has a full text (desktop, and the tooltip) and a short one for mobile
     let badgeText = null;
@@ -108,11 +108,20 @@ function renderAccount() {
             badgeText = t('app.guest.badge');
             badgeShort = t('app.guest.badge.short');
         }
-    } else if (me.status === 'approved' && me.free_daily_limit != null
-        && me.free_used_today >= me.free_daily_limit * FREE_WARN_RATIO) {
-        const n = Math.max(0, me.free_daily_limit - me.free_used_today).toLocaleString(locale);
-        badgeText = n !== '0' ? t('app.usage.free-left', { n }) : t('app.usage.free-none');
-        badgeShort = t('app.usage.free-left.short', { n });
+    } else if (me.status === 'approved') {
+        // whichever cap is nearer: the day's, or the month's (monthly_limit - a free account's from 2026-12-27 too)
+        const dayLeft = me.free_daily_limit != null && me.free_used_today >= me.free_daily_limit * FREE_WARN_RATIO
+            ? Math.max(0, me.free_daily_limit - me.free_used_today) : null;
+        const monthLeft = me.monthly_limit != null && (me.used_this_month ?? 0) >= me.monthly_limit * FREE_WARN_RATIO
+            ? Math.max(0, me.monthly_limit - (me.used_this_month ?? 0)) : null;
+        const byMonth = monthLeft != null && (dayLeft == null || monthLeft < dayLeft);
+        const left = byMonth ? monthLeft : dayLeft;
+        if (left != null) {
+            const n = left.toLocaleString(locale);
+            badgeText = left > 0 ? t(byMonth ? 'app.usage.month-left' : 'app.usage.free-left', { n })
+                                 : t(byMonth ? 'app.usage.month-none' : 'app.usage.free-none');
+            badgeShort = t('app.usage.free-left.short', { n });
+        }
     }
     badge.classList.toggle('hidden', !badgeText);
     if (badgeText) {

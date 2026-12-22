@@ -174,11 +174,15 @@ function grantCard() {
     return section;
 }
 
-function freeCard(previous, dailyLimit) {
+function freeCard(previous, dailyLimit, monthlyLimit) {
     const section = card(t('account.plan'));
     section.appendChild(el('h2', 'text-xl font-bold text-white', t('account.plan.free')));
-    // the server's cap (/me free_daily_limit: 100 until the terms of 2026-12-27, 10 from then); Pro on sale from then
-    const desc = [dailyLimit != null ? t('account.plan.free.desc', { n: dailyLimit.toLocaleString(locale) }) : '',
+    // the server's caps (/me free_daily_limit: 100 until the terms of 2026-12-27, 10 from then; monthly_limit: none
+    // until then, 50 from then); Pro on sale from then
+    const daily = dailyLimit != null ? dailyLimit.toLocaleString(locale) : null;
+    const desc = [daily == null ? ''
+                      : monthlyLimit != null ? t('account.plan.free.desc.month', { n: daily, m: monthlyLimit.toLocaleString(locale) })
+                      : t('account.plan.free.desc', { n: daily }),
                   quotaSwitched() ? t('account.plan.free.pro') : ''].filter(Boolean).join(' ');
     if (desc) section.appendChild(el('p', 'account-note', desc));
     if (previous) {
@@ -203,9 +207,9 @@ function render(me) {
     if (sub?.active) nodes.push(subscriptionCard(sub));
     else if (me.paid_source === 'grant') nodes.push(grantCard());
     // a launch-event account is a free one: its credits were for 정밀 답변, which every answer is since 2026-12-20
-    else nodes.push(freeCard(sub, me.free_daily_limit));
+    else nodes.push(freeCard(sub, me.free_daily_limit, me.monthly_limit));
 
-    // A subscriber / grant's month (server PAID_MONTHLY_QUERY_LIMIT)
+    // The account's month (server PAID_MONTHLY_QUERY_LIMIT, or FREE_MONTHLY_QUERY_LIMIT from 2026-12-27)
     if (me.monthly_limit != null) {
         const usage = card(t('account.usage'));
         usage.appendChild(el('p', 'text-white tabular-nums', t('account.usage.value', {
