@@ -1180,7 +1180,9 @@ function renderPart(part, isMulti, loadAll, loadSummary, loadChart) {
     if (part.clarification?.options?.length) {
         wrap.appendChild(clarificationOptions(part.clarification));
     }
-    const summary = part.result && summaryLine(part.summary, loadSummary);
+    // A table's summary; for data in place of an answer (server pipeline/data_plan.py) part 0's one paragraph on the
+    // question over the planned tables, which carry none of their own
+    const summary = (part.result || part.summary) && summaryLine(part.summary, loadSummary);
     if (summary) wrap.appendChild(summary);
     if (part.result) {
         wrap.appendChild(renderTable(part.result, loadAll, loadChart));
