@@ -1034,13 +1034,18 @@ function createResultCard(question, createdAt = new Date()) {
             }
             body.replaceChildren();
             const parts = response.is_multi_query && response.queries?.length ? response.queries : [response];
+            // No data answers the question itself, the data on what it names follows (server pipeline/data_plan.py):
+            // part 0 is the lead line (the card's title is its question already), the rest one answer's reference data
+            const planned = response.is_multi_query && (response.notices || []).includes('data_plan');
             parts.forEach((part, i) => {
                 const loadAll = historyId != null
                     ? () => api(`/history/${historyId}/rows?part=${i}`) : null;
                 const loadSummary = historyId != null ? () => api(`/history/${historyId}/summary?part=${i}`) : null;
                 const loadChart = historyId != null
                     ? (key) => api(`/history/${historyId}/chart?part=${i}&key=${encodeURIComponent(key)}`) : null;
-                body.appendChild(renderPart(part, response.is_multi_query, loadAll, loadSummary, loadChart));
+                body.appendChild(renderPart(part, response.is_multi_query && !(planned && i === 0),
+                    loadAll, loadSummary, loadChart));
+                if (planned && i === 0) body.appendChild(el('p', 'result-plan-label', t('result.plan.label')));
             });
             // A guest's answer: sign in to keep asking
             if (live && isGuest()) body.appendChild(guestCta());
