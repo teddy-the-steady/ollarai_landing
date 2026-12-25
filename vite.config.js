@@ -32,6 +32,7 @@ export default defineConfig(({ command, mode }) => {
           privacyArchive20261120: resolve(root, 'privacy/2026-11-20/index.html'),
           privacyArchive20261125: resolve(root, 'privacy/2026-11-25/index.html'),
           privacyArchive20261207: resolve(root, 'privacy/2026-12-07/index.html'),
+          privacyArchive20261218: resolve(root, 'privacy/2026-12-18/index.html'),
           terms: resolve(root, 'terms/index.html'),
           termsEn: resolve(root, 'en/terms/index.html'),
           termsJa: resolve(root, 'ja/terms/index.html'),

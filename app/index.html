@@ -166,6 +166,18 @@
                 <div id="share-body" class="flex flex-col gap-3 mt-4"></div>
             </dialog>
 
+            <!-- Deleting a conversation from the sidebar (src/app.js openDeleteDialog) -->
+            <dialog id="delete-dialog" class="pro-dialog" aria-labelledby="delete-dialog-title">
+                <h2 id="delete-dialog-title" class="text-lg font-semibold text-white mb-3" data-i18n="app.delete.title">이 대화를 삭제할까요?</h2>
+                <p id="delete-subject" class="share-subject mb-3"></p>
+                <p class="text-sm leading-relaxed text-slate-300" data-i18n="app.delete.desc">대화의 질문과 답변을 다시 볼 수 없고, 공유 링크도 꺼져요. 서버에 남은 기록은 질문한 날부터 180일이 지나면 완전히 지워져요.</p>
+                <p id="delete-error" class="share-error mt-3 hidden" role="alert" data-i18n="app.share.failed">처리하지 못했어요. 잠시 후 다시 시도해 주세요.</p>
+                <div class="flex justify-end gap-2 mt-6">
+                    <button type="button" data-action="cancel" class="px-5 py-2 rounded-full text-sm font-semibold border border-white/15 text-white hover:bg-white/5 transition" data-i18n="app.guest.dialog.cancel">취소</button>
+                    <button type="button" data-action="confirm" class="account-btn-danger px-5 py-2 rounded-full text-sm font-semibold border transition" data-i18n="app.delete.confirm">삭제</button>
+                </div>
+            </dialog>
+
             <!-- The open conversation's questions, newest first (a new question goes on top) -->
             <div id="results" class="flex flex-col gap-10 mt-10"></div>
         </section>

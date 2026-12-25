@@ -1347,13 +1347,14 @@ html:has(dialog[open]) { overflow: hidden; }
     opacity: 0;
     transition: opacity 0.15s, background-color 0.15s, color 0.15s;
 }
+.thread-row-share:not(.thread-row-delete) { right: 2rem; }
 .thread-row-share:hover { background: rgb(var(--c-white) / 0.08); color: rgb(var(--c-white)); }
 .thread-row:hover .thread-row-share,
 .thread-row-share:focus-visible,
 .thread-row:has(.is-active) .thread-row-share { opacity: 1; }
 .thread-row:hover .thread-item-count,
 .thread-row:has(.is-active) .thread-item-count { visibility: hidden; }
-.thread-row:hover .thread-item, .thread-row:has(.is-active) .thread-item { padding-right: 2.1rem; }
+.thread-row:hover .thread-item, .thread-row:has(.is-active) .thread-item { padding-right: 3.8rem; }
 @media (hover: none) { .thread-row-share { opacity: 0; pointer-events: none; } .thread-row:has(.is-active) .thread-row-share { opacity: 1; pointer-events: auto; } }
 
 .share-dialog { width: min(30rem, calc(100vw - 2rem)); }

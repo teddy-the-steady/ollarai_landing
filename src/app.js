@@ -361,7 +361,7 @@ function renderThreads() {
             if (busy) return;
             openThread(thread.thread_id, true);
         });
-        // Share it, from the list (shown on hover / for the open one)
+        // Share or delete it, from the list (shown on hover / for the open one)
         const share = el('button', 'thread-row-share');
         share.type = 'button';
         share.title = t('app.share.button');
@@ -369,7 +369,13 @@ function renderThreads() {
         share.appendChild(el('i', 'fas fa-arrow-up-from-bracket'));
         share.addEventListener('click', () => openShareDialog(thread.thread_id, thread.title));
         const row = el('div', 'thread-row');
-        row.append(item, share);
+        const remove = el('button', 'thread-row-share thread-row-delete');
+        remove.type = 'button';
+        remove.title = t('app.delete.confirm');
+        remove.setAttribute('aria-label', t('app.delete.of', { title: thread.title }));
+        remove.appendChild(el('i', 'fas fa-trash-can'));
+        remove.addEventListener('click', () => openDeleteDialog(thread));
+        row.append(item, share, remove);
         threadListEl.appendChild(row);
     });
     if (!threads.length) threadListEl.appendChild(el('p', 'thread-empty', t('app.threads.empty')));
@@ -469,7 +475,7 @@ async function openThread(id, push) {
     } catch (error) {
         if (handleAuthError(error)) return;
         if (load !== threadLoad) return;
-        // Gone (kept 180 days) or not this account's: a new conversation instead
+        // Gone (deleted, or kept 180 days) or not this account's: a new conversation instead
         if (error instanceof ApiError && error.status === 404) {
             threads = threads.filter(x => x.thread_id !== id);
             newThread(false);
@@ -479,6 +485,56 @@ async function openThread(id, push) {
         resultsEl.replaceChildren(notice(t('app.threads.open-failed'), 'error'));
     }
 }
+
+// Deleting a conversation (DELETE /threads/{id}), asked first: gone from the list with its shared link.
+// The server hides it and removes it with the rest after 180 days.
+const deleteDialog = document.getElementById('delete-dialog');
+const deleteConfirm = deleteDialog.querySelector('[data-action="confirm"]');
+const deleteError = document.getElementById('delete-error');
+let deleteTarget = null;  // the conversation asked about
+let deleting = false;     // the dialog stays open until the server answers
+
+function openDeleteDialog(thread) {
+    if (busy) return;  // a question on its way would be answered into a deleted conversation
+    deleteTarget = thread;
+    document.getElementById('delete-subject').textContent = thread.title;
+    deleteError.classList.add('hidden');
+    deleteDialog.showModal();
+}
+
+deleteDialog.querySelector('[data-action="cancel"]').addEventListener('click', () => { if (!deleting) deleteDialog.close(); });
+deleteDialog.addEventListener('cancel', (e) => { if (deleting) e.preventDefault(); });
+deleteDialog.addEventListener('click', (e) => {
+    if (e.target === deleteDialog && !deleting) deleteDialog.close();
+});
+
+deleteConfirm.addEventListener('click', async () => {
+    const id = deleteTarget.thread_id;
+    deleting = true;
+    deleteConfirm.disabled = true;
+    deleteConfirm.textContent = t('app.share.working');
+    deleteError.classList.add('hidden');
+    try {
+        await api(`/threads/${id}`, { method: 'DELETE' }).catch(error => {
+            // Already gone (deleted on another device)
+            if (!(error instanceof ApiError && error.status === 404)) throw error;
+        });
+        deleteDialog.close();
+        threads = threads.filter(x => x.thread_id !== id);
+        myShares = null;
+        if (id === currentThread || id === sharedOwnThread) newThread(false);
+        else renderThreads();
+        if (!threads.length && threadsBefore) loadThreads();
+    } catch (error) {
+        if (handleAuthError(error)) return;
+        console.error(error);
+        deleteError.classList.remove('hidden');
+    } finally {
+        deleting = false;
+        deleteConfirm.disabled = false;
+        deleteConfirm.textContent = t('app.delete.confirm');
+    }
+});
 
 // ---------- sharing ----------
 // A conversation is shared by link up to its newest answer (POST /threads/{id}/share); anyone with the
