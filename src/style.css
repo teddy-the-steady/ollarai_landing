@@ -454,6 +454,7 @@ html[lang="ja"] body {
 .result-read { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.8125rem; color: rgb(var(--c-slate-400)); }
 .result-read-label { color: rgb(var(--c-slate-500)); }
 .result-read-label::after { content: ':'; }
+.result-checked { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; color: rgb(116 210 78); }
 /* Above the data a question with no direct answer is answered with (server pipeline/data_plan.py) */
 .result-plan-label { margin-top: 0.25rem; padding-top: 0.75rem; border-top: 1px solid rgb(var(--c-slate-700)); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; color: rgb(var(--c-slate-400)); }
 .result-basis { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.75rem; color: rgb(var(--c-slate-500)); }

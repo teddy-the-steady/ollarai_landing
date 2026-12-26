@@ -1233,6 +1233,8 @@ function renderPart(part, isMulti, loadAll, loadSummary, loadChart) {
     if (part.message) {
         wrap.appendChild(notice(part.message, part.result ? 'warn' : 'info'));
     }
+    const checked = judgeMark(part.notices || []);
+    if (checked) wrap.appendChild(checked);
     if (part.clarification?.options?.length) {
         wrap.appendChild(clarificationOptions(part.clarification));
     }
@@ -1248,6 +1250,16 @@ function renderPart(part, isMulti, loadAll, loadSummary, loadChart) {
         wrap.appendChild(notice(t('result.not-found'), 'info'));
     }
     return wrap;
+}
+
+// Pro's answer check (server pipeline/result_judge.py): a part the judge read and found no problem in, or whose
+// rewrite it accepted. A part it doubts carries its notice (judge_doubt) instead of the mark.
+function judgeMark(notices) {
+    if (!notices.includes('judge_checked') || notices.includes('judge_doubt')) return null;
+    const line = el('p', 'result-checked');
+    line.appendChild(el('i', 'fas fa-circle-check'));
+    line.appendChild(el('span', null, t(notices.includes('judge_repaired') ? 'result.checked.repaired' : 'result.checked')));
+    return line;
 }
 
 // How the server read the question ("이렇게 이해했어요: 삼성전자 · 영업이익 · 2025년"): a misread

@@ -52,11 +52,11 @@
     <main class="pt-36 pb-24">
         <div class="container mx-auto px-6 max-w-4xl">
             <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">料金案内</h1>
-            <p data-after-switch class="hidden text-slate-400 mb-12">機能はどちらのプランも同じです。質問できる回数だけが異なります。</p>
+            <p data-after-switch class="hidden text-slate-400 mb-12">Proプランは質問できる回数が多く、回答ごとにもう一度チェックします。</p>
             <p data-before-switch class="text-slate-400 mb-6">現在はすべての機能を無料でご利用いただけます。</p>
-            <p data-before-switch class="pricing-event mb-12 rounded-2xl px-5 py-4 text-sm leading-relaxed text-slate-300" style="background-color: rgba(116, 210, 78, 0.1); border: 1px solid rgba(116, 210, 78, 0.3);"><strong class="text-white">12月27日から料金プランが変わります</strong> · Freeプランは1日10回・月50回、Proプラン（月$7.99）は月1,000回まで質問でき、結果が表で表示された質問のみを回数として数えます。機能はどちらのプランも同じです。それまでは今までどおり1日100回まで無料です（<a href="/ja/terms/" class="underline underline-offset-2">改定後の利用規約を見る</a>）。</p>
+            <p data-before-switch class="pricing-event mb-12 rounded-2xl px-5 py-4 text-sm leading-relaxed text-slate-300" style="background-color: rgba(116, 210, 78, 0.1); border: 1px solid rgba(116, 210, 78, 0.3);"><strong class="text-white">12月27日から料金プランが変わります</strong> · Freeプランは1日10回・月50回、Proプラン（月$7.99）は月1,000回まで質問でき、結果が表で表示された質問のみを回数として数えます。Proプランでは回答が質問に合っているかもう一度チェックします。それまでは今までどおり1日100回まで無料です（<a href="/ja/terms/" class="underline underline-offset-2">改定後の利用規約を見る</a>）。</p>
 
-            <!-- Plans: free and paid differ only in counts (2026-12-20). Limits must match the server (FREE_DAILY_QUERY_LIMIT, FREE_MONTHLY_QUERY_LIMIT,
+            <!-- Plans: free and paid differ in counts and Pro's answer check (server pipeline/result_judge.py, from 2026-12-27 - terms 제7조 제3항: a paid-only feature posted here). Limits must match the server (FREE_DAILY_QUERY_LIMIT, FREE_MONTHLY_QUERY_LIMIT,
                  PAID_MONTHLY_QUERY_LIMIT, PAID_DAILY_QUERY_LIMIT; only questions answered with a table count) and stay the same
                  in /pricing/, /en/pricing/, /ja/pricing/ - terms 제7조, 제8조, 제12조. [data-guest-mode]: the question without
                  signing in (server GUEST_*), shown only in a VITE_GUEST_MODE=on build (src/pricing.js) -->
@@ -82,6 +82,7 @@
                     <p class="mt-1 text-sm text-slate-500">税金は地域により別途 · 毎月自動更新 · いつでも解約可能</p>
                     <ul class="pricing-features">
                         <li>Freeプランのすべての機能</li>
+                        <li><strong>回答チェック</strong>：回答が質問に合っているかもう一度確認し、異なる場合は照会し直すかお知らせします</li>
                         <li><strong>月1,000回</strong>まで質問（1日最大100回）</li>
                     </ul>
                     <button type="button" id="subscribe-btn" class="pricing-cta pricing-cta-primary">申し込む</button>
@@ -91,6 +92,7 @@
                     <p class="mt-1 text-sm text-slate-500">12月27日からお申し込みいただけます</p>
                     <ul class="pricing-features">
                         <li>Freeプランのすべての機能</li>
+                        <li><strong>回答チェック</strong>：回答が質問に合っているかもう一度確認し、異なる場合は照会し直すかお知らせします</li>
                         <li><strong>月1,000回</strong>まで質問（1日最大100回）</li>
                     </ul>
                     <button type="button" class="pricing-cta pricing-cta-primary" disabled>12月27日から</button>
@@ -107,6 +109,13 @@
                     <li data-after-switch class="hidden">Freeプランでは1日10回、月50回まで質問できます。1日の回数は毎日午前0時、月の回数は毎月1日午前0時（韓国時間）にリセットされます。</li>
                     <li data-after-switch class="hidden">Proプランでは月1,000回まで質問でき、毎月1日午前0時（韓国時間）にリセットされます。1日には100回まで質問できます。</li>
                     <li>結果表は先に100行まで表示し、「さらに表示」から全件まで読み込めます。結果が非常に多い場合は読み込みに時間がかかることがあります。</li>
+                </ul>
+
+                <h2 id="review">Pro回答チェック</h2>
+                <ul>
+                    <li>Proプランの回答は、表ができた後に別のAI（Google Gemini）が質問・SQL・結果の表をあわせて読み、お尋ねの会社・期間・条件が結果に正しく反映されているかをもう一度確認します。</li>
+                    <li>質問と異なると判断した場合は、もう一度照会します。照会し直した結果が正しいと確認できればその結果を、そうでなければ最初の結果とあわせて、どの点が異なる可能性があるかをお知らせします。</li>
+                    <li>チェックですべての誤りを見つけられるわけではなく、正しい回答に確認のお知らせが付くこともあります。チェックの間、回答に数秒ほど長くかかることがあります。</li>
                 </ul>
 
                 <h2 id="billing">お支払いと解約</h2>

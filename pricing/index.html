@@ -52,11 +52,11 @@
     <main class="pt-36 pb-24">
         <div class="container mx-auto px-6 max-w-4xl">
             <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">요금 안내</h1>
-            <p data-after-switch class="hidden text-slate-400 mb-12">모든 기능은 똑같아요. 질문할 수 있는 횟수만 달라요.</p>
+            <p data-after-switch class="hidden text-slate-400 mb-12">Pro는 질문할 수 있는 횟수가 더 많고, 답변마다 한 번 더 검토해 드려요.</p>
             <p data-before-switch class="text-slate-400 mb-6">지금은 모든 기능을 무료로 쓸 수 있어요.</p>
-            <p data-before-switch class="pricing-event mb-12 rounded-2xl px-5 py-4 text-sm leading-relaxed text-slate-300" style="background-color: rgba(116, 210, 78, 0.1); border: 1px solid rgba(116, 210, 78, 0.3);"><strong class="text-white">12월 27일부터 요금제가 바뀌어요</strong> · Free는 하루 10회·한 달 50회, Pro(월 9,900원)는 한 달 1,000회까지 질문할 수 있고, 결과가 표로 나온 질문만 횟수로 세요. 기능은 두 요금제가 똑같아요. 그 전까지는 지금처럼 하루 100회까지 무료예요 (<a href="/terms/" class="underline underline-offset-2">개정 이용약관 보기</a>).</p>
+            <p data-before-switch class="pricing-event mb-12 rounded-2xl px-5 py-4 text-sm leading-relaxed text-slate-300" style="background-color: rgba(116, 210, 78, 0.1); border: 1px solid rgba(116, 210, 78, 0.3);"><strong class="text-white">12월 27일부터 요금제가 바뀌어요</strong> · Free는 하루 10회·한 달 50회, Pro(월 9,900원)는 한 달 1,000회까지 질문할 수 있고, 결과가 표로 나온 질문만 횟수로 세요. Pro는 답변이 질문과 맞는지 한 번 더 검토해 드려요. 그 전까지는 지금처럼 하루 100회까지 무료예요 (<a href="/terms/" class="underline underline-offset-2">개정 이용약관 보기</a>).</p>
 
-            <!-- Plans: free and paid differ only in counts (2026-12-20). Limits must match the server (FREE_DAILY_QUERY_LIMIT, FREE_MONTHLY_QUERY_LIMIT,
+            <!-- Plans: free and paid differ in counts and Pro's answer check (server pipeline/result_judge.py, from 2026-12-27 - terms 제7조 제3항: a paid-only feature posted here). Limits must match the server (FREE_DAILY_QUERY_LIMIT, FREE_MONTHLY_QUERY_LIMIT,
                  PAID_MONTHLY_QUERY_LIMIT, PAID_DAILY_QUERY_LIMIT; only questions answered with a table count) and stay the same
                  in /pricing/, /en/pricing/, /ja/pricing/ - terms 제7조, 제8조, 제12조. [data-guest-mode]: the question without
                  signing in (server GUEST_*), shown only in a VITE_GUEST_MODE=on build (src/pricing.js) -->
@@ -82,6 +82,7 @@
                     <p class="mt-1 text-sm text-slate-500">부가세 포함 · 매월 자동 갱신 · 언제든 해지</p>
                     <ul class="pricing-features">
                         <li>Free의 모든 기능</li>
+                        <li><strong>답변 검토</strong>: 답변이 질문과 맞는지 한 번 더 확인하고, 다르면 다시 조회하거나 알려 드려요</li>
                         <li><strong>한 달 1,000회</strong>까지 질문 (하루 최대 100회)</li>
                     </ul>
                     <button type="button" id="subscribe-btn" class="pricing-cta pricing-cta-primary">구독하기</button>
@@ -91,6 +92,7 @@
                     <p class="mt-1 text-sm text-slate-500">12월 27일부터 구독할 수 있어요</p>
                     <ul class="pricing-features">
                         <li>Free의 모든 기능</li>
+                        <li><strong>답변 검토</strong>: 답변이 질문과 맞는지 한 번 더 확인하고, 다르면 다시 조회하거나 알려 드려요</li>
                         <li><strong>한 달 1,000회</strong>까지 질문 (하루 최대 100회)</li>
                     </ul>
                     <button type="button" class="pricing-cta pricing-cta-primary" disabled>12월 27일부터</button>
@@ -107,6 +109,13 @@
                     <li data-after-switch class="hidden">Free는 하루 10회, 한 달 50회까지 질문할 수 있어요. 하루 횟수는 매일 0시, 한 달 횟수는 매월 1일 0시(한국 시간)에 초기화돼요.</li>
                     <li data-after-switch class="hidden">Pro는 한 달 1,000회까지 질문할 수 있고, 매월 1일 0시(한국 시간)에 초기화돼요. 하루에는 100회까지 질문할 수 있어요.</li>
                     <li>결과 표는 100행까지 먼저 보여 드리고, 더 보기로 전체 결과까지 불러올 수 있어요. 결과가 아주 많으면 불러오는 데 시간이 걸릴 수 있어요.</li>
+                </ul>
+
+                <h2 id="review">Pro 답변 검토</h2>
+                <ul>
+                    <li>Pro 답변은 표가 나온 뒤 별도의 AI(Google Gemini)가 질문과 SQL, 결과 표를 함께 읽고 질문하신 회사·기간·조건이 결과에 맞게 반영됐는지 한 번 더 확인해요.</li>
+                    <li>질문과 다르다고 판단되면 한 번 다시 조회해요. 다시 조회한 결과가 맞다고 확인되면 그 결과를 보여 드리고, 그렇지 않으면 처음 결과와 함께 어떤 점이 다를 수 있는지 알려 드려요.</li>
+                    <li>검토가 모든 오류를 찾아내지는 못하며, 맞는 답에 확인 안내가 붙을 수도 있어요. 검토하는 동안 답변이 몇 초 더 걸릴 수 있어요.</li>
                 </ul>
 
                 <h2 id="billing">결제와 해지</h2>

@@ -52,11 +52,11 @@
     <main class="pt-36 pb-24">
         <div class="container mx-auto px-6 max-w-4xl">
             <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">Pricing</h1>
-            <p data-after-switch class="hidden text-slate-400 mb-12">Every feature is the same on both plans. Only the number of questions differs.</p>
+            <p data-after-switch class="hidden text-slate-400 mb-12">Pro lets you ask more questions, and checks each answer once more.</p>
             <p data-before-switch class="text-slate-400 mb-6">Every feature is free for now.</p>
-            <p data-before-switch class="pricing-event mb-12 rounded-2xl px-5 py-4 text-sm leading-relaxed text-slate-300" style="background-color: rgba(116, 210, 78, 0.1); border: 1px solid rgba(116, 210, 78, 0.3);"><strong class="text-white">Plans change on December 27</strong> · Free lets you ask 10 questions a day and 50 a month, and Pro ($7.99 a month) 1,000 a month, counting only questions answered with a result table. Both plans have the same features. Until then, you can still ask up to 100 questions a day for free (<a href="/en/terms/" class="underline underline-offset-2">see the revised Terms</a>).</p>
+            <p data-before-switch class="pricing-event mb-12 rounded-2xl px-5 py-4 text-sm leading-relaxed text-slate-300" style="background-color: rgba(116, 210, 78, 0.1); border: 1px solid rgba(116, 210, 78, 0.3);"><strong class="text-white">Plans change on December 27</strong> · Free lets you ask 10 questions a day and 50 a month, and Pro ($7.99 a month) 1,000 a month, counting only questions answered with a result table. Pro checks once more that each answer matches your question. Until then, you can still ask up to 100 questions a day for free (<a href="/en/terms/" class="underline underline-offset-2">see the revised Terms</a>).</p>
 
-            <!-- Plans: free and paid differ only in counts (2026-12-20). Limits must match the server (FREE_DAILY_QUERY_LIMIT, FREE_MONTHLY_QUERY_LIMIT,
+            <!-- Plans: free and paid differ in counts and Pro's answer check (server pipeline/result_judge.py, from 2026-12-27 - terms 제7조 제3항: a paid-only feature posted here). Limits must match the server (FREE_DAILY_QUERY_LIMIT, FREE_MONTHLY_QUERY_LIMIT,
                  PAID_MONTHLY_QUERY_LIMIT, PAID_DAILY_QUERY_LIMIT; only questions answered with a table count) and stay the same
                  in /pricing/, /en/pricing/, /ja/pricing/ - terms 제7조, 제8조, 제12조. [data-guest-mode]: the question without
                  signing in (server GUEST_*), shown only in a VITE_GUEST_MODE=on build (src/pricing.js) -->
@@ -82,6 +82,7 @@
                     <p class="mt-1 text-sm text-slate-500">Plus applicable taxes · Renews monthly · Cancel anytime</p>
                     <ul class="pricing-features">
                         <li>Everything in Free</li>
+                        <li><strong>Answer check</strong>: each answer checked once more against your question, looked up again or flagged when it differs</li>
                         <li><strong>Up to 1,000 questions a month</strong> (up to 100 a day)</li>
                     </ul>
                     <button type="button" id="subscribe-btn" class="pricing-cta pricing-cta-primary">Subscribe</button>
@@ -91,6 +92,7 @@
                     <p class="mt-1 text-sm text-slate-500">Subscriptions open on December 27</p>
                     <ul class="pricing-features">
                         <li>Everything in Free</li>
+                        <li><strong>Answer check</strong>: each answer checked once more against your question, looked up again or flagged when it differs</li>
                         <li><strong>Up to 1,000 questions a month</strong> (up to 100 a day)</li>
                     </ul>
                     <button type="button" class="pricing-cta pricing-cta-primary" disabled>From December 27</button>
@@ -107,6 +109,13 @@
                     <li data-after-switch class="hidden">On Free, you can ask up to 10 questions a day and 50 a month; the daily count resets at midnight Korea time, the monthly one on the 1st.</li>
                     <li data-after-switch class="hidden">On Pro, you can ask up to 1,000 questions a month, reset on the 1st of each month at midnight Korea time, and up to 100 a day.</li>
                     <li>Tables show the first 100 rows, and you can load the full result from there. Very large results may take a while to load.</li>
+                </ul>
+
+                <h2 id="review">Pro answer check</h2>
+                <ul>
+                    <li>Once a Pro answer's table is ready, a separate AI (Google Gemini) reads your question, the SQL and the result table together and checks that the companies, periods and conditions you asked are reflected in the result.</li>
+                    <li>If it finds the answer differs from your question, the data is looked up once more. If the new result checks out, you see it; otherwise you see the first result with a note on what may differ.</li>
+                    <li>The check doesn't catch every error, and a correct answer may sometimes get a note. Answers may take a few seconds longer while they are checked.</li>
                 </ul>
 
                 <h2 id="billing">Billing and cancellation</h2>
