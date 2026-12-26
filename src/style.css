@@ -1438,3 +1438,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .share-row-meta { margin-top: 0.15rem; font-size: 0.75rem; color: rgb(var(--c-slate-500)); }
 .share-row-error { color: var(--error-text); }
 .share-row-off { flex-shrink: 0; padding: 0.4rem 0.8rem; font-size: 0.8rem; }
+/* A daily price series' one chart above its table (app.js seriesChart) */
+.result-series-chart { padding: 0.9rem 1rem; }
+.result-series-chart .pattern-chart { width: 100%; }
+.result-series-chart .pattern-chart-area { height: 340px; }

@@ -89,7 +89,7 @@ function footer(chart) {
     const note = document.createElement('p');
     note.className = 'pattern-chart-disclaimer';
     // a plain price chart (server generic_keys: price / price_day) classifies nothing
-    const plain = chart.pattern === 'price' || chart.pattern === 'price_day';
+    const plain = chart.pattern === 'price' || chart.pattern === 'price_day' || chart.pattern === 'range';
     note.textContent = t(plain ? 'result.chart.disclaimer_price' : 'result.chart.disclaimer');
     box.appendChild(note);
     return box;

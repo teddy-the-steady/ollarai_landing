@@ -1241,6 +1241,8 @@ function renderPart(part, isMulti, loadAll, loadSummary, loadChart) {
     const summary = (part.result || part.summary) && summaryLine(part.summary, loadSummary);
     if (summary) wrap.appendChild(summary);
     if (part.result) {
+        const series = seriesChart(part.result, loadChart);
+        if (series) wrap.appendChild(series);
         wrap.appendChild(renderTable(part.result, loadAll, loadChart));
     } else if (!part.message) {
         wrap.appendChild(notice(t('result.not-found'), 'info'));
@@ -1489,6 +1491,49 @@ function renderTable(result, loadAll, loadChart) {
     const card = renderTableCard(result, loadAll, loadChart);
     if (result.price && result.rows.length) card.appendChild(priceNote(result.price));
     if (result.sources && tableFilings(result.sources, result.rows.length).length) card.appendChild(sourcesNote(result));
+    return card;
+}
+
+// A daily price series' whole range as one chart above its table (server pattern_charts.series_keys:
+// result.charts.series = [{key, company}], a tab per company) - in place of a chart per row of the series
+function seriesChart(result, loadChart) {
+    const series = (loadChart && result.charts?.series) || [];
+    if (!series.length) return null;
+    const card = el('div', 'result-table-card result-series-chart');
+    const box = el('div', 'pattern-chart');
+    const cache = new Map();
+    let dispose = null;
+    async function show(key) {
+        dispose?.();
+        dispose = null;
+        box.replaceChildren(el('p', 'pattern-chart-note', t('result.chart.loading')));
+        try {
+            if (!cache.has(key)) cache.set(key, await loadChart(key));
+            dispose = await renderPatternChart(box, cache.get(key));
+        } catch (error) {
+            if (handleAuthError(error)) return;
+            console.error(error);
+            cache.delete(key);
+            box.replaceChildren(el('p', 'pattern-chart-note', t('result.chart.failed')));
+        }
+    }
+    if (series.length > 1) {
+        const names = result.display?.companies || {};
+        const tabs = el('div', 'pattern-chart-tabs');
+        series.forEach((s, i) => {
+            const name = names[s.company]?.[lang] ?? names[s.company]?.en ?? s.company ?? String(i + 1);
+            const tab = el('button', i ? '' : 'is-active', name);
+            tab.type = 'button';
+            tab.addEventListener('click', () => {
+                tabs.querySelectorAll('button').forEach(b => b.classList.toggle('is-active', b === tab));
+                show(s.key);
+            });
+            tabs.appendChild(tab);
+        });
+        card.appendChild(tabs);
+    }
+    card.appendChild(box);
+    show(series[0].key);
     return card;
 }
 
