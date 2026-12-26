@@ -1276,23 +1276,40 @@ function interpretationLine(read) {
 }
 
 // A few sentences above the table (server pipeline/result_summary.py): a larger table's count comes
-// with the answer; a small table's is made after it ({pending}) - the table is shown meanwhile, and
-// the line goes away when there is none (the summary didn't pass the server's checks, or failed).
+// with the answer; a small table's is made after it ({pending}) - the table is shown meanwhile under
+// a skeleton of the text, and the line goes away when there is none (the summary didn't pass the server's checks, or failed).
 function summaryLine(summary, loadSummary) {
     if (summary?.text) return summaryText(el('p', 'result-summary'), summary.text);
     if (!summary?.pending || !loadSummary) return null;
-    const line = el('p', 'result-summary is-loading', t('result.summary-loading'));
+    const line = el('p', 'result-summary is-loading');
+    line.appendChild(el('span', 'sr-only', t('result.summary-loading')));
+    for (let i = 0; i < 3; i++) line.appendChild(el('span', 'skeleton-line'));
     loadSummary()
         .then(made => {
-            if (made?.text) {
-                summaryText(line, made.text);
-                line.classList.remove('is-loading');
-            } else {
-                line.remove();
-            }
+            if (!made?.text) return collapseSummary(line);
+            const from = line.offsetHeight;
+            summaryText(line, made.text);
+            line.classList.remove('is-loading');
+            animateSummary(line, [{ height: `${from}px`, opacity: 0 }, { height: `${line.offsetHeight}px`, opacity: 1 }]);
         })
-        .catch(() => line.remove());
+        .catch(() => collapseSummary(line));
     return line;
+}
+
+// The skeleton's height is a guess: the table below slides to the real one instead of jumping
+function animateSummary(line, frames) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    return line.animate(frames.map(frame => ({ ...frame, overflow: 'hidden' })), { duration: 250, easing: 'ease-out' });
+}
+
+function collapseSummary(line) {
+    const gap = line.parentElement ? parseFloat(getComputedStyle(line.parentElement).rowGap) || 0 : 0;
+    const animation = animateSummary(line, [
+        { height: `${line.offsetHeight}px`, marginBottom: '0px', opacity: 1 },
+        { height: '0px', marginBottom: `${-gap}px`, opacity: 0 },
+    ]);
+    if (animation) animation.onfinish = () => line.remove();
+    else line.remove();
 }
 
 // The figures in a summary, made bold: an amount, ratio or multiple with its unit ("1조 2,345억원", "+12.3%",

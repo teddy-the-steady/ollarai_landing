@@ -459,8 +459,21 @@ html[lang="ja"] body {
 .result-basis { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.75rem; color: rgb(var(--c-slate-500)); }
 .result-summary { font-size: 0.9375rem; line-height: 1.6; color: rgb(var(--c-slate-200)); }
 .result-summary strong { font-weight: 600; color: rgb(var(--c-white)); }
-.result-summary.is-loading { font-size: 0.8125rem; color: rgb(var(--c-slate-500)); animation: result-summary-pulse 1.4s ease-in-out infinite; }
-@keyframes result-summary-pulse { 50% { opacity: 0.45; } }
+/* While the summary is made: bars, each as tall as a line of its text (two lines, three on a phone) */
+.result-summary.is-loading { position: relative; }
+.skeleton-line { display: flex; align-items: center; height: 1.6em; }
+.skeleton-line::before {
+    content: '';
+    width: 100%;
+    height: 0.8em;
+    border-radius: 0.25rem;
+    background: linear-gradient(90deg, rgb(var(--c-white) / 0.06) 25%, rgb(var(--c-white) / 0.12) 50%, rgb(var(--c-white) / 0.06) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+.skeleton-line:last-child::before { width: 60%; }
+@media (min-width: 768px) { .skeleton-line:nth-child(2) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .skeleton-line::before { animation: none; } }
 .result-notice-info { background: rgb(var(--c-white) / 0.04); color: rgb(var(--c-slate-300)); }
 .result-notice-warn { background: rgba(245, 158, 11, 0.1); color: var(--accent-text); }
 .result-notice-error { background: rgba(239, 68, 68, 0.1); color: var(--error-text); }
