@@ -52,11 +52,11 @@
     <main class="pt-36 pb-24">
         <div class="container mx-auto px-6 max-w-4xl">
             <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">요금 안내</h1>
-            <p data-after-switch class="hidden text-slate-400 mb-12">Pro는 질문할 수 있는 횟수가 더 많고, 답변마다 한 번 더 검토해 드려요.</p>
+            <p data-after-switch class="hidden text-slate-400 mb-12">Pro는 질문할 수 있는 횟수가 더 많고, 답변마다 한 번 더 심사숙고해서 답해요.</p>
             <p data-before-switch class="text-slate-400 mb-6">지금은 모든 기능을 무료로 쓸 수 있어요.</p>
-            <p data-before-switch class="pricing-event mb-12 rounded-2xl px-5 py-4 text-sm leading-relaxed text-slate-300" style="background-color: rgba(116, 210, 78, 0.1); border: 1px solid rgba(116, 210, 78, 0.3);"><strong class="text-white">12월 27일부터 요금제가 바뀌어요</strong> · Free는 하루 10회·한 달 50회, Pro(월 9,900원)는 한 달 1,000회까지 질문할 수 있고, 결과가 표로 나온 질문만 횟수로 세요. Pro는 답변이 질문과 맞는지 한 번 더 검토해 드려요. 그 전까지는 지금처럼 하루 100회까지 무료예요 (<a href="/terms/" class="underline underline-offset-2">개정 이용약관 보기</a>).</p>
+            <p data-before-switch class="pricing-event mb-12 rounded-2xl px-5 py-4 text-sm leading-relaxed text-slate-300" style="background-color: rgba(116, 210, 78, 0.1); border: 1px solid rgba(116, 210, 78, 0.3);"><strong class="text-white">12월 27일부터 요금제가 바뀌어요</strong> · Free는 하루 10회·한 달 50회, Pro(월 9,900원)는 한 달 1,000회까지 질문할 수 있고, 결과가 표로 나온 질문만 횟수로 세요. Pro는 답변마다 한 번 더 심사숙고해서 답해요. 그 전까지는 지금처럼 하루 100회까지 무료예요 (<a href="/terms/" class="underline underline-offset-2">개정 이용약관 보기</a>).</p>
 
-            <!-- Plans: free and paid differ in counts and Pro's answer check (server pipeline/result_judge.py, from 2026-12-27 - terms 제7조 제3항: a paid-only feature posted here). Limits must match the server (FREE_DAILY_QUERY_LIMIT, FREE_MONTHLY_QUERY_LIMIT,
+            <!-- Plans: free and paid differ in counts and Pro's deliberate answers (server pipeline/result_judge.py, from 2026-12-27 - terms 제7조 제3항: a paid-only feature posted here). Limits must match the server (FREE_DAILY_QUERY_LIMIT, FREE_MONTHLY_QUERY_LIMIT,
                  PAID_MONTHLY_QUERY_LIMIT, PAID_DAILY_QUERY_LIMIT; only questions answered with a table count) and stay the same
                  in /pricing/, /en/pricing/, /ja/pricing/ - terms 제7조, 제8조, 제12조. [data-guest-mode]: the question without
                  signing in (server GUEST_*), shown only in a VITE_GUEST_MODE=on build (src/pricing.js) -->
@@ -82,7 +82,7 @@
                     <p class="mt-1 text-sm text-slate-500">부가세 포함 · 매월 자동 갱신 · 언제든 해지</p>
                     <ul class="pricing-features">
                         <li>Free의 모든 기능</li>
-                        <li><strong>답변 검토</strong>: 답변이 질문과 맞는지 한 번 더 확인하고, 다르면 다시 조회하거나 알려 드려요</li>
+                        <li><strong>심사숙고 답변</strong>: 답을 내기 전에 질문하신 회사·기간·조건에 맞는지 한 번 더 따져 보고 더 신중하게 답해요</li>
                         <li><strong>한 달 1,000회</strong>까지 질문 (하루 최대 100회)</li>
                     </ul>
                     <button type="button" id="subscribe-btn" class="pricing-cta pricing-cta-primary">구독하기</button>
@@ -92,7 +92,7 @@
                     <p class="mt-1 text-sm text-slate-500">12월 27일부터 구독할 수 있어요</p>
                     <ul class="pricing-features">
                         <li>Free의 모든 기능</li>
-                        <li><strong>답변 검토</strong>: 답변이 질문과 맞는지 한 번 더 확인하고, 다르면 다시 조회하거나 알려 드려요</li>
+                        <li><strong>심사숙고 답변</strong>: 답을 내기 전에 질문하신 회사·기간·조건에 맞는지 한 번 더 따져 보고 더 신중하게 답해요</li>
                         <li><strong>한 달 1,000회</strong>까지 질문 (하루 최대 100회)</li>
                     </ul>
                     <button type="button" class="pricing-cta pricing-cta-primary" disabled>12월 27일부터</button>
@@ -111,11 +111,11 @@
                     <li>결과 표는 100행까지 먼저 보여 드리고, 더 보기로 전체 결과까지 불러올 수 있어요. 결과가 아주 많으면 불러오는 데 시간이 걸릴 수 있어요.</li>
                 </ul>
 
-                <h2 id="review">Pro 답변 검토</h2>
+                <h2 id="review">Pro 심사숙고 답변</h2>
                 <ul>
-                    <li>Pro 답변은 표가 나온 뒤 별도의 AI(Google Gemini)가 질문과 SQL, 결과 표를 함께 읽고 질문하신 회사·기간·조건이 결과에 맞게 반영됐는지 한 번 더 확인해요.</li>
-                    <li>질문과 다르다고 판단되면 한 번 다시 조회해요. 다시 조회한 결과가 맞다고 확인되면 그 결과를 보여 드리고, 그렇지 않으면 처음 결과와 함께 어떤 점이 다를 수 있는지 알려 드려요.</li>
-                    <li>검토가 모든 오류를 찾아내지는 못하며, 맞는 답에 확인 안내가 붙을 수도 있어요. 검토하는 동안 답변이 몇 초 더 걸릴 수 있어요.</li>
+                    <li>Pro 답변은 결과를 내기 전에 한 번 더 심사숙고해요. 질문하신 회사·기간·조건이 결과에 맞게 반영됐는지 따져 보고, 맞지 않으면 다시 조회해 더 맞는 결과로 답해요.</li>
+                    <li>다시 조회해도 맞는 결과를 찾지 못하면, 처음 결과와 함께 질문과 다를 수 있는 점을 알려 드려요.</li>
+                    <li>심사숙고해도 모든 오류를 피할 수는 없어요. 그만큼 답변이 몇 초 더 걸릴 수 있어요.</li>
                 </ul>
 
                 <h2 id="billing">결제와 해지</h2>
@@ -123,7 +123,7 @@
                     <li>첫 결제일부터 1개월 단위로 이용하며, 해지하지 않으면 매월 같은 날 자동으로 결제돼요(<a href="/terms/#recurring">이용약관 제9조</a>).</li>
                     <li>원화 결제(9,900원)는 국내 결제대행사(PG)를 통해, 해외 결제($7.99, 세금은 지역에 따라 별도)는 Creem을 통해 처리돼요(<a href="/terms/#fees">제8조</a>).</li>
                     <li>구독 관리 화면에서 언제든 해지할 수 있고, 이미 결제한 기간이 끝날 때까지 유료 기능을 계속 쓸 수 있어요(<a href="/terms/#cancellation">제11조</a>).</li>
-                    <li>결제일부터 7일 안에 청약을 철회할 수 있어요. 다만 결제 후 하루라도 Free 한도(하루 10회)를 넘겨 질문했거나 결제 후 질문이 Free의 한 달 한도(50회)를 넘었다면 청약철회가 제한돼요(<a href="/terms/#refund">제12조</a>).</li>
+                    <li>결제일부터 7일 안에 청약을 철회할 수 있어요. 다만 Pro의 모든 답변에는 Pro 전용 기능인 심사숙고 답변이 적용되므로, 결제 후 결과가 표로 나온 질문을 한 번이라도 했다면 청약철회가 제한돼요. 결제 후 Free 한도(하루 10회, 한 달 50회)를 넘겨 질문한 경우도 마찬가지예요(<a href="/terms/#refund">제12조</a>).</li>
                 </ul>
                 <p>문의: <a href="mailto:contact@ollarai.com">contact@ollarai.com</a></p>
             </article>
@@ -144,7 +144,7 @@
                 <dt>해지</dt><dd>구독 관리 화면에서 언제든지. 이미 결제한 기간이 끝날 때까지 유료 기능을 쓸 수 있어요</dd>
             </dl>
             <ul class="subscribe-notes">
-                <li>결제일부터 7일 안에 청약을 철회할 수 있어요. 다만 <strong>결제 후 하루라도 Free 한도(하루 10회)를 넘겨 질문했거나 결제 후 질문이 Free의 한 달 한도(50회)를 넘었다면 청약철회가 제한</strong>돼요. 결제 전에 무료 플랜으로 먼저 써 볼 수 있어요(<a href="/terms/#refund" target="_blank" rel="noopener">이용약관 제12조</a>).</li>
+                <li>결제일부터 7일 안에 청약을 철회할 수 있어요. 다만 <strong>Pro의 모든 답변에는 Pro 전용 기능인 심사숙고 답변이 적용되므로, 결제 후 결과가 표로 나온 질문을 한 번이라도 했다면 청약철회가 제한</strong>돼요. 결제 후 Free 한도(하루 10회, 한 달 50회)를 넘겨 질문한 경우도 마찬가지예요. 결제 전에 무료 플랜으로 먼저 써 볼 수 있어요(<a href="/terms/#refund" target="_blank" rel="noopener">이용약관 제12조</a>).</li>
                 <li>만 19세 미만이라면 결제 전에 법정대리인의 동의가 필요해요(<a href="/terms/#minors" target="_blank" rel="noopener">제13조</a>).</li>
                 <li>결제는 KG이니시스(포트원)의 카드 등록 창에서 진행돼요. 카드 정보는 결제대행사가 처리하며 <span class="pretendard">올라</span><span class="ollarai-brand-bold">AI</span>는 저장하지 않아요.</li>
             </ul>

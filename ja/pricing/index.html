@@ -52,11 +52,11 @@
     <main class="pt-36 pb-24">
         <div class="container mx-auto px-6 max-w-4xl">
             <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">料金案内</h1>
-            <p data-after-switch class="hidden text-slate-400 mb-12">Proプランは質問できる回数が多く、回答ごとにもう一度チェックします。</p>
+            <p data-after-switch class="hidden text-slate-400 mb-12">Proプランは質問できる回数が多く、回答ごとにもう一度熟考して答えます。</p>
             <p data-before-switch class="text-slate-400 mb-6">現在はすべての機能を無料でご利用いただけます。</p>
-            <p data-before-switch class="pricing-event mb-12 rounded-2xl px-5 py-4 text-sm leading-relaxed text-slate-300" style="background-color: rgba(116, 210, 78, 0.1); border: 1px solid rgba(116, 210, 78, 0.3);"><strong class="text-white">12月27日から料金プランが変わります</strong> · Freeプランは1日10回・月50回、Proプラン（月$7.99）は月1,000回まで質問でき、結果が表で表示された質問のみを回数として数えます。Proプランでは回答が質問に合っているかもう一度チェックします。それまでは今までどおり1日100回まで無料です（<a href="/ja/terms/" class="underline underline-offset-2">改定後の利用規約を見る</a>）。</p>
+            <p data-before-switch class="pricing-event mb-12 rounded-2xl px-5 py-4 text-sm leading-relaxed text-slate-300" style="background-color: rgba(116, 210, 78, 0.1); border: 1px solid rgba(116, 210, 78, 0.3);"><strong class="text-white">12月27日から料金プランが変わります</strong> · Freeプランは1日10回・月50回、Proプラン（月$7.99）は月1,000回まで質問でき、結果が表で表示された質問のみを回数として数えます。Proプランでは回答ごとにもう一度熟考して答えます。それまでは今までどおり1日100回まで無料です（<a href="/ja/terms/" class="underline underline-offset-2">改定後の利用規約を見る</a>）。</p>
 
-            <!-- Plans: free and paid differ in counts and Pro's answer check (server pipeline/result_judge.py, from 2026-12-27 - terms 제7조 제3항: a paid-only feature posted here). Limits must match the server (FREE_DAILY_QUERY_LIMIT, FREE_MONTHLY_QUERY_LIMIT,
+            <!-- Plans: free and paid differ in counts and Pro's deliberate answers (server pipeline/result_judge.py, from 2026-12-27 - terms 제7조 제3항: a paid-only feature posted here). Limits must match the server (FREE_DAILY_QUERY_LIMIT, FREE_MONTHLY_QUERY_LIMIT,
                  PAID_MONTHLY_QUERY_LIMIT, PAID_DAILY_QUERY_LIMIT; only questions answered with a table count) and stay the same
                  in /pricing/, /en/pricing/, /ja/pricing/ - terms 제7조, 제8조, 제12조. [data-guest-mode]: the question without
                  signing in (server GUEST_*), shown only in a VITE_GUEST_MODE=on build (src/pricing.js) -->
@@ -82,7 +82,7 @@
                     <p class="mt-1 text-sm text-slate-500">税金は地域により別途 · 毎月自動更新 · いつでも解約可能</p>
                     <ul class="pricing-features">
                         <li>Freeプランのすべての機能</li>
-                        <li><strong>回答チェック</strong>：回答が質問に合っているかもう一度確認し、異なる場合は照会し直すかお知らせします</li>
+                        <li><strong>熟考回答</strong>：回答する前に、お尋ねの会社・期間・条件に合っているかをもう一度吟味して、より慎重に答えます</li>
                         <li><strong>月1,000回</strong>まで質問（1日最大100回）</li>
                     </ul>
                     <button type="button" id="subscribe-btn" class="pricing-cta pricing-cta-primary">申し込む</button>
@@ -92,7 +92,7 @@
                     <p class="mt-1 text-sm text-slate-500">12月27日からお申し込みいただけます</p>
                     <ul class="pricing-features">
                         <li>Freeプランのすべての機能</li>
-                        <li><strong>回答チェック</strong>：回答が質問に合っているかもう一度確認し、異なる場合は照会し直すかお知らせします</li>
+                        <li><strong>熟考回答</strong>：回答する前に、お尋ねの会社・期間・条件に合っているかをもう一度吟味して、より慎重に答えます</li>
                         <li><strong>月1,000回</strong>まで質問（1日最大100回）</li>
                     </ul>
                     <button type="button" class="pricing-cta pricing-cta-primary" disabled>12月27日から</button>
@@ -111,11 +111,11 @@
                     <li>結果表は先に100行まで表示し、「さらに表示」から全件まで読み込めます。結果が非常に多い場合は読み込みに時間がかかることがあります。</li>
                 </ul>
 
-                <h2 id="review">Pro回答チェック</h2>
+                <h2 id="review">Pro熟考回答</h2>
                 <ul>
-                    <li>Proプランの回答は、表ができた後に別のAI（Google Gemini）が質問・SQL・結果の表をあわせて読み、お尋ねの会社・期間・条件が結果に正しく反映されているかをもう一度確認します。</li>
-                    <li>質問と異なると判断した場合は、もう一度照会します。照会し直した結果が正しいと確認できればその結果を、そうでなければ最初の結果とあわせて、どの点が異なる可能性があるかをお知らせします。</li>
-                    <li>チェックですべての誤りを見つけられるわけではなく、正しい回答に確認のお知らせが付くこともあります。チェックの間、回答に数秒ほど長くかかることがあります。</li>
+                    <li>Proプランの回答は、結果を出す前にもう一度熟考します。お尋ねの会社・期間・条件が結果に正しく反映されているかを吟味し、合っていなければ照会し直して、より合った結果でお答えします。</li>
+                    <li>照会し直しても合う結果が見つからない場合は、最初の結果とあわせて、質問と異なる可能性がある点をお知らせします。</li>
+                    <li>熟考してもすべての誤りを避けられるわけではなく、その分回答に数秒ほど長くかかることがあります。</li>
                 </ul>
 
                 <h2 id="billing">お支払いと解約</h2>
@@ -123,7 +123,7 @@
                     <li>初回決済日から1か月単位でご利用いただき、解約しない限り毎月同じ日に自動で決済されます（<a href="/ja/terms/#recurring">利用規約 第9条</a>）。</li>
                     <li>米ドルでのお支払いは販売代理人（Merchant of Record）であるCreemが処理し、適用される税金は決済時に加算されます。韓国のお客様は国内の決済代行会社を通じて月9,900ウォン（付加価値税込み）でお支払いいただきます（<a href="/ja/terms/#fees">第8条</a>）。</li>
                     <li>サブスクリプション管理画面からいつでも解約でき、お支払い済みの期間が終わるまで有料機能をご利用いただけます（<a href="/ja/terms/#cancellation">第11条</a>）。</li>
-                    <li>決済日から7日以内であれば申込みを撤回できます。ただし、決済後に1日でもFreeプランの上限（1日10回）を超えて質問した場合、または決済後の質問がFreeプランの月の上限（50回）を超えた場合は撤回が制限されます（<a href="/ja/terms/#refund">第12条</a>）。</li>
+                    <li>決済日から7日以内であれば申込みを撤回できます。ただし、Proプランのすべての回答にはPro専用機能の熟考回答が適用されるため、決済後に結果が表で表示された質問を1回でもした場合は撤回が制限されます。決済後にFreeプランの上限（1日10回・月50回）を超えて質問した場合も同様です（<a href="/ja/terms/#refund">第12条</a>）。</li>
                 </ul>
                 <p>お問い合わせ: <a href="mailto:contact@ollarai.com">contact@ollarai.com</a></p>
             </article>
@@ -147,7 +147,7 @@
                 <dt>解約</dt><dd>サブスクリプション管理画面からいつでも解約でき、お支払い済みの期間が終わるまで有料機能を利用できます</dd>
             </dl>
             <ul class="subscribe-notes">
-                <li>決済日から7日以内であれば申込みを撤回できますが、<strong>決済後に1日でもFreeプランの上限（1日10回）を超えて質問した場合、または決済後の質問がFreeプランの月の上限（50回）を超えた場合は撤回できません</strong>。決済の前にFreeプランでお試しいただけます（<a href="/ja/terms/#refund" target="_blank" rel="noopener">利用規約 第12条</a>）。</li>
+                <li>決済日から7日以内であれば申込みを撤回できますが、<strong>Proプランのすべての回答にはPro専用機能の熟考回答が適用されるため、決済後に結果が表で表示された質問を1回でもした場合は撤回できません</strong>。決済後にFreeプランの上限（1日10回・月50回）を超えて質問した場合も同様です。決済の前にFreeプランでお試しいただけます（<a href="/ja/terms/#refund" target="_blank" rel="noopener">利用規約 第12条</a>）。</li>
                 <li>19歳未満の方は、決済に法定代理人の同意が必要です（<a href="/ja/terms/#minors" target="_blank" rel="noopener">第13条</a>）。</li>
             </ul>
 
