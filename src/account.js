@@ -1,4 +1,3 @@
-import { quotaSwitched } from './quotaSwitch.js';
 import './style.css';
 import './theme.js';
 import { supabase, api, ApiError, signOut, LOGIN_PATH, loginUrl, isMemberSession } from './beta/api.js';
@@ -177,13 +176,12 @@ function grantCard() {
 function freeCard(previous, dailyLimit, monthlyLimit) {
     const section = card(t('account.plan'));
     section.appendChild(el('h2', 'text-xl font-bold text-white', t('account.plan.free')));
-    // the server's caps (/me free_daily_limit: 100 until the terms of 2026-12-27, 10 from then; monthly_limit: none
-    // until then, 50 from then); Pro on sale from then
+    // the server's caps (/me free_daily_limit, monthly_limit: 10 a day and 50 a month since the terms of 2026-12-27)
     const daily = dailyLimit != null ? dailyLimit.toLocaleString(locale) : null;
     const desc = [daily == null ? ''
                       : monthlyLimit != null ? t('account.plan.free.desc.month', { n: daily, m: monthlyLimit.toLocaleString(locale) })
                       : t('account.plan.free.desc', { n: daily }),
-                  quotaSwitched() ? t('account.plan.free.pro') : ''].filter(Boolean).join(' ');
+                  t('account.plan.free.pro')].filter(Boolean).join(' ');
     if (desc) section.appendChild(el('p', 'account-note', desc));
     if (previous) {
         section.appendChild(el('p', 'account-note', t('account.plan.free.expired', { date: formatDate(previous.current_period_end) })));
