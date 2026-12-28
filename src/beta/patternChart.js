@@ -26,6 +26,7 @@ const chromeOptions = (p) => ({
 });
 // Moving averages (server `ma`: 5 / 20 / 60 / 120 days, or 5 / 10 / 20 / 60 weeks on weekly bars), by order
 const MA_COLORS = ['#f472b6', '#fb923c', '#38bdf8', '#a78bfa'];
+const MARKET_LINE = '#0ea5e9';
 const maWeekly = (chart) => chart.timeframe === 'W' || chart.bars === 'W';
 
 let libraryPromise = null;
@@ -73,7 +74,8 @@ function header(chart) {
 function footer(chart) {
     const box = document.createElement('div');
     box.className = 'pattern-chart-foot';
-    const lines = [t('result.chart.index'), rangeText(chart.level_range)];
+    const lines = [t('result.chart.index')];
+    if (chart.level_range) lines.push(rangeText(chart.level_range));     // a market has no price
     chart.levels.forEach(lv => lines.push(`${t(`result.chart.level.${lv.kind}`)} ${signed(lv.pct_from_last)}`));
     lines.forEach(text => {
         const span = document.createElement('span');
@@ -108,22 +110,28 @@ export async function renderPatternChart(container, chart) {
     const view = createChart(area, {
         height: 260,
         ...chrome,
+        // fitContent stops at 0.5px a bar by default: years of days had lost their first ones
+        timeScale: { ...chrome.timeScale, minBarSpacing: 0.05 },
         layout: { ...chrome.layout, background: { color: 'transparent' }, fontSize: 11, attributionLogo: true },
         crosshair: { mode: CrosshairMode.Normal },
         localization: { priceFormatter: (v) => v.toFixed(1) },
         handleScroll: false,
         handleScale: false,
     });
-    const candles = view.addCandlestickSeries({
-        upColor: UP, downColor: DOWN, borderUpColor: UP, borderDownColor: DOWN, wickUpColor: UP, wickDownColor: DOWN,
-        priceLineVisible: false, lastValueVisible: false,
-    });
-    candles.setData(chart.candles.map(([time, open, high, low, close]) => ({ time, open, high, low, close })));
+    // a whole market (server market_charts.py) has one level a day: a line, no candles and no volume
+    const candles = chart.line
+        ? view.addLineSeries({ color: MARKET_LINE, lineWidth: 2, priceLineVisible: false, lastValueVisible: false })
+        : view.addCandlestickSeries({
+            upColor: UP, downColor: DOWN, borderUpColor: UP, borderDownColor: DOWN, wickUpColor: UP, wickDownColor: DOWN,
+            priceLineVisible: false, lastValueVisible: false,
+        });
+    candles.setData(chart.line ? chart.line.map(([time, value]) => ({ time, value }))
+        : chart.candles.map(([time, open, high, low, close]) => ({ time, open, high, low, close })));
 
     const volume = view.addHistogramSeries({ priceScaleId: '', priceFormat: { type: 'volume' }, lastValueVisible: false,
         priceLineVisible: false });
     volume.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
-    candles.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.22 } });
+    candles.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: chart.line ? 0.08 : 0.22 } });
     volume.setData(chart.volume.map(([time, value], i) => ({
         time, value: value ?? 0,
         color: chart.candles[i] && chart.candles[i][4] >= chart.candles[i][1] ? `${UP}55` : `${DOWN}55`,

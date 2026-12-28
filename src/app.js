@@ -1562,7 +1562,7 @@ function renderTable(result, loadAll, loadChart) {
 }
 
 // A daily price series' whole range as one chart above its table (server pattern_charts.series_keys:
-// result.charts.series = [{key, company}], a tab per company) - in place of a chart per row of the series
+// result.charts.series = [{key, company, label?}], a tab per company - or market, named by its label) - in place of a chart per row of the series
 function seriesChart(result, loadChart) {
     const series = (loadChart && result.charts?.series) || [];
     if (!series.length) return null;
@@ -1588,7 +1588,7 @@ function seriesChart(result, loadChart) {
         const names = result.display?.companies || {};
         const tabs = el('div', 'pattern-chart-tabs');
         series.forEach((s, i) => {
-            const name = names[s.company]?.[lang] ?? names[s.company]?.en ?? s.company ?? String(i + 1);
+            const name = s.label?.[lang] ?? names[s.company]?.[lang] ?? names[s.company]?.en ?? s.company ?? String(i + 1);
             const tab = el('button', i ? '' : 'is-active', name);
             tab.type = 'button';
             tab.addEventListener('click', () => {
