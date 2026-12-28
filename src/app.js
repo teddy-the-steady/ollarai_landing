@@ -1684,9 +1684,17 @@ function renderTableCard(result, loadAll, loadChart) {
 
     const toolbar = el('div', 'flex items-center justify-between gap-3 px-4 py-3 border-b border-white/5 text-xs text-slate-400');
     const rowCount = el('span', 'tabular-nums');
+    const totals = () => ({ n: result.rows.length.toLocaleString(locale), total: result.total_rows?.toLocaleString(locale) });
     const countRows = () => {
         const n = result.rows.length;
-        rowCount.textContent = t(result.truncated ? 'result.rows.top' : 'result.rows', { n });
+        if (!result.truncated || !result.total_rows) {
+            rowCount.textContent = t(result.truncated ? 'result.rows.top' : 'result.rows', { n });
+            return;
+        }
+        // A company may have a row per year: how many companies is said apart from the rows
+        const companies = result.total_companies > 1
+            ? `${t('result.total-companies', { n: result.total_companies.toLocaleString(locale) })} · ` : '';
+        rowCount.textContent = companies + t('result.rows.of', totals());
     };
     countRows();
     toolbar.appendChild(rowCount);
@@ -1849,6 +1857,7 @@ function renderTableCard(result, loadAll, loadChart) {
         try {
             const full = await loadAll();
             Object.assign(result, { rows: full.rows, truncated: full.truncated, money: full.money,
+                total_rows: full.total_rows ?? null, total_companies: full.total_companies ?? null,
                 sources: full.sources, charts: full.charts, display: full.display ?? result.display });
             loadAll = null; // still truncated only under SQL_FULL_MAX_ROWS - nothing more to load
             numericCols = numericColumns();
@@ -1878,7 +1887,7 @@ function renderTableCard(result, loadAll, loadChart) {
             footer.appendChild(moreBtn);
         } else if (result.truncated && loadAll) {
             const box = el('div', 'result-load-all');
-            const hint = el('p', null, t('result.load-all.hint', { n: result.rows.length }));
+            const hint = el('p', null, t(result.total_rows ? 'result.load-all.hint.of' : 'result.load-all.hint', totals()));
             const btn = el('button', 'result-load-all-btn', t('result.load-all'));
             btn.type = 'button';
             btn.addEventListener('click', () => showAll(btn, hint));
@@ -1886,7 +1895,7 @@ function renderTableCard(result, loadAll, loadChart) {
             footer.appendChild(box);
         } else if (result.truncated) {
             footer.appendChild(el('p', 'px-4 py-3 border-t border-white/5 text-xs text-slate-500',
-                t('result.truncated', { n: result.rows.length })));
+                t(result.total_rows ? 'result.truncated.of' : 'result.truncated', totals())));
         }
     }
     renderFooter();
