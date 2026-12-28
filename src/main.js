@@ -444,7 +444,8 @@ window.setLang = function(lang) {
 
 function applyLang(lang) {
     currentLang = lang;
-    try { history.replaceState(null, '', '/' + lang); } catch (e) {}
+    // Google's tag may read the address after this: the link's utm_* stay in it
+    try { history.replaceState(null, '', '/' + lang + window.location.search); } catch (e) {}
     document.documentElement.lang = lang;
     document.title = i18n[lang].title;
 

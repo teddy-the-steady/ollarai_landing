@@ -13,6 +13,8 @@ import { lang, locale, t, applyI18n, sitePath } from './beta/i18n.js';
 import { exampleQuestions } from './beta/examples.js';
 import { rowFilings, tableFilings, filingLabel, systemName, refLink, refTopic, STATEMENTS, TOPICS } from './beta/sources.js';
 import { renderPatternChart } from './beta/patternChart.js';
+import { takeLink, forgetLink } from './beta/link.js';
+import { track, trackSignUp } from './track.js';
 
 // Windows has no flag glyphs (🇰🇷 shows as "KR"): the flags-only Twemoji font, loaded there alone
 polyfillCountryFlagEmojis('Twemoji Country Flags', flagFontUrl);
@@ -33,7 +35,10 @@ let busy = false;
 
 function showView(name) {
     VIEWS.forEach(v => document.getElementById(`view-${v}`).classList.toggle('hidden', v !== name));
-    if (name === 'query') queryInput.focus();
+    if (name === 'query') {
+        autoResize();  // a link's question was put in while the box was hidden
+        queryInput.focus();
+    }
 }
 
 function storageGet(key) {
@@ -192,6 +197,7 @@ async function init() {
     showView('loading');
     try {
         await loadMe();
+        if (!isGuest()) trackSignUp(session.user);
         routeByStatus();
         if (sharedToken && me.status === 'approved') openShared(sharedToken);
     } catch (error) {
@@ -892,6 +898,16 @@ function autoResize() {
 // suggestion button sets it, typing in the box makes it 'typed' again.
 let questionSource = 'typed';
 
+// The question the link came with, put in the box and waiting to be asked (src/beta/link.js); its campaign goes
+// with the first question asked, also when it was edited.
+let link = shareFromUrl() || threadFromUrl() ? null : takeLink(queryInput.maxLength);
+if (link) {
+    queryInput.value = link.question;
+    questionSource = 'link';
+    querySubmit.disabled = false;
+    track('link_open', { link_campaign: link.campaign });
+}
+
 queryInput.addEventListener('input', () => {
     questionSource = 'typed';
     autoResize();
@@ -937,6 +953,7 @@ queryForm.addEventListener('submit', (e) => {
     const question = queryInput.value.trim();
     if (!question || busy) return;
     if (isGuest() && !guestLeft()) {
+        track('guest_limit');
         guestDialog.showModal();
         return;
     }
@@ -953,6 +970,8 @@ function previousHistoryId(source) {
     return threadLastId;
 }
 
+const hasRows = (response) => (response.queries?.length ? response.queries : [response]).some(q => q.result?.rows?.length);
+
 // fromInput clears the box on success.
 async function ask(question, fromInput = false, source = 'typed') {
     setBusy(true);
@@ -962,6 +981,9 @@ async function ask(question, fromInput = false, source = 'typed') {
     if (threadsStarted) queryTitle.classList.add('hidden');
     const card = createResultCard(question);
     resultsEl.prepend(card.el);
+    const campaign = link?.campaign;
+    const asked = { question_source: source, visitor: isGuest() ? 'guest' : 'member', ...(campaign ? { link_campaign: campaign } : {}) };
+    track('question_asked', asked);
 
     try {
         // auto: the server reads the language (any Hangul = ko) - 'ko' sent English / Japanese through Korean MT
@@ -976,10 +998,16 @@ async function ask(question, fromInput = false, source = 'typed') {
         const previous = isGuest() ? null : previousHistoryId(source);
         const thread = isGuest() ? null : currentThread;
         const response = await api('/query', { method: 'POST', headers, body: {
-            question, language: 'auto', source,
+            question, language: 'auto',
+            // 'link' is the server's to say (a campaign without a source): an API older than it refuses the word
+            ...(source === 'link' ? {} : { source }),
+            ...(campaign ? { campaign } : {}),
             ...(previous != null ? { previous_history_id: previous } : {}),
             ...(thread != null ? { thread_id: thread } : {}),
         } });
+        link = null;
+        forgetLink();
+        track('question_answered', { ...asked, has_rows: hasRows(response) ? 'yes' : 'no' });
         // Until /me (below) says otherwise: a question without a result is given back by the server
         if (isGuest()) {
             me.guest_left = 0;
@@ -1021,6 +1049,7 @@ async function ask(question, fromInput = false, source = 'typed') {
             me.guest_left = 0;
             markGuestAsked();
             renderAccount();
+            track('guest_limit');
             guestDialog.showModal();
         }
     } finally {

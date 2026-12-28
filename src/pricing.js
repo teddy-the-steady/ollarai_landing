@@ -1,5 +1,6 @@
 import './legal.js';
 import { issueBillingKey, readRedirect } from './beta/portone.js';
+import { trackCheckout } from './track.js';
 import { applyQuotaSwitch } from './quotaSwitch.js';
 
 applyQuotaSwitch();
@@ -172,6 +173,7 @@ if (button && dialog) {
                 return;
             }
             await saveBuyer(member.id, fullName, phoneNumber);
+            trackCheckout(domestic);
             // A modal <dialog> sits in the top layer, above PortOne's window - close it while that is
             // open (the form keeps its values), and bring it back for the result.
             dialog.close();
@@ -193,6 +195,7 @@ if (button && dialog) {
             return;
         }
 
+        trackCheckout(domestic);
         await startOverseasCheckout();
     });
 
