@@ -13,6 +13,8 @@ import { lang, locale, t, applyI18n, sitePath } from './beta/i18n.js';
 import { exampleQuestions } from './beta/examples.js';
 import { rowFilings, tableFilings, filingLabel, systemName, refLink, refTopic, STATEMENTS, TOPICS } from './beta/sources.js';
 import { renderPatternChart } from './beta/patternChart.js';
+import { takeLink, forgetLink } from './beta/link.js';
+import { track, trackSignUp } from './track.js';
 
 // Windows has no flag glyphs (🇰🇷 shows as "KR"): the flags-only Twemoji font, loaded there alone
 polyfillCountryFlagEmojis('Twemoji Country Flags', flagFontUrl);
@@ -33,7 +35,10 @@ let busy = false;
 
 function showView(name) {
     VIEWS.forEach(v => document.getElementById(`view-${v}`).classList.toggle('hidden', v !== name));
-    if (name === 'query') queryInput.focus();
+    if (name === 'query') {
+        autoResize();  // a link's question was put in while the box was hidden
+        queryInput.focus();
+    }
 }
 
 function storageGet(key) {
@@ -65,6 +70,7 @@ guestDialog.addEventListener('click', (e) => {
 document.getElementById('guest-login').href = guestLoginUrl();
 // Terms 제5조: a non-member's question is under the terms and the privacy policy, linked where it's asked
 document.getElementById('guest-agree').innerHTML = t('app.guest.agree', { terms: sitePath('/terms/'), privacy: sitePath('/privacy/') });
+document.querySelectorAll('.site-info [data-path]').forEach(link => { link.href = sitePath(link.dataset.path); });
 
 // Under the guest's answer: sign in to keep asking
 function guestCta() {
@@ -92,6 +98,7 @@ function renderAccount() {
     account.classList.toggle('hidden', guest);
     account.classList.toggle('flex', !guest);
     document.getElementById('guest-login').classList.toggle('hidden', !guest);
+    if (guest) showSidebar();
     document.getElementById('guest-note').classList.toggle('hidden', !guestLeft());
     const emailEl = document.getElementById('account-email');
     emailEl.textContent = me.email || '';
@@ -192,6 +199,7 @@ async function init() {
     showView('loading');
     try {
         await loadMe();
+        if (!isGuest()) trackSignUp(session.user);
         routeByStatus();
         if (sharedToken && me.status === 'approved') openShared(sharedToken);
     } catch (error) {
@@ -237,7 +245,7 @@ document.getElementById('pending-refresh-btn').addEventListener('click', async (
 // Members: every question is asked in a conversation (the server's query_history.thread_id). The sidebar
 // lists them (GET /threads); opening one shows its questions (GET /threads/{id}) at ?t=<id>, and a question
 // typed there follows its last answer (previous_history_id). "새 질문" starts a new conversation. Guests
-// have their one question and no sidebar.
+// have their one question and no conversations: their sidebar says to sign in (threadsStarted stays false).
 
 const THREADS_PAGE_SIZE = 30;
 const threadSidebar = document.getElementById('thread-sidebar');
@@ -255,13 +263,18 @@ let currentThread = null;  // the open conversation's id; null: a new one (the n
 let threadLastId = null;   // its newest question's history id: what a typed question follows
 let threadLoad = 0;        // bumped per open, so a slow GET /threads/{id} doesn't land in another one
 
-function startThreads() {
-    threadsStarted = true;
+function showSidebar() {
     document.body.classList.add('has-threads');
     threadSidebar.classList.remove('hidden');
     threadToggle.classList.remove('hidden');
     threadToggle.classList.add('flex');
     syncNavHeight();
+    if (isGuest()) renderThreads();
+}
+
+function startThreads() {
+    threadsStarted = true;
+    showSidebar();
     loadThreads();
     const id = threadFromUrl();
     if (id && !sharedToken) openThread(id, false);
@@ -378,7 +391,15 @@ function renderThreads() {
         row.append(item, share, remove);
         threadListEl.appendChild(row);
     });
-    if (!threads.length) threadListEl.appendChild(el('p', 'thread-empty', t('app.threads.empty')));
+    if (!threads.length) {
+        const empty = el('p', 'thread-empty', t(isGuest() ? 'app.threads.guest' : 'app.threads.empty'));
+        if (isGuest()) {
+            const link = el('a', 'block mt-1 font-semibold text-primary', t('app.guest.login'));
+            link.href = guestLoginUrl();
+            empty.appendChild(link);
+        }
+        threadListEl.appendChild(empty);
+    }
     threadMore.classList.toggle('hidden', !threadsBefore);
 }
 
@@ -429,6 +450,12 @@ threadSidebar.addEventListener('mouseleave', () => setPeek(false));
 
 document.getElementById('thread-new').addEventListener('click', () => {
     if (busy) return;
+    // A guest's one answer stays on the page: asking again takes signing in
+    if (isGuest() && !guestLeft()) {
+        setDrawer(false);
+        guestDialog.showModal();
+        return;
+    }
     newThread(true);
 });
 
@@ -892,6 +919,16 @@ function autoResize() {
 // suggestion button sets it, typing in the box makes it 'typed' again.
 let questionSource = 'typed';
 
+// The question the link came with, put in the box and waiting to be asked (src/beta/link.js); its campaign goes
+// with the first question asked, also when it was edited.
+let link = shareFromUrl() || threadFromUrl() ? null : takeLink(queryInput.maxLength);
+if (link) {
+    queryInput.value = link.question;
+    questionSource = 'link';
+    querySubmit.disabled = false;
+    track('link_open', { link_campaign: link.campaign });
+}
+
 queryInput.addEventListener('input', () => {
     questionSource = 'typed';
     autoResize();
@@ -937,6 +974,7 @@ queryForm.addEventListener('submit', (e) => {
     const question = queryInput.value.trim();
     if (!question || busy) return;
     if (isGuest() && !guestLeft()) {
+        track('guest_limit');
         guestDialog.showModal();
         return;
     }
@@ -953,6 +991,8 @@ function previousHistoryId(source) {
     return threadLastId;
 }
 
+const hasRows = (response) => (response.queries?.length ? response.queries : [response]).some(q => q.result?.rows?.length);
+
 // fromInput clears the box on success.
 async function ask(question, fromInput = false, source = 'typed') {
     setBusy(true);
@@ -962,6 +1002,9 @@ async function ask(question, fromInput = false, source = 'typed') {
     if (threadsStarted) queryTitle.classList.add('hidden');
     const card = createResultCard(question);
     resultsEl.prepend(card.el);
+    const campaign = link?.campaign;
+    const asked = { question_source: source, visitor: isGuest() ? 'guest' : 'member', ...(campaign ? { link_campaign: campaign } : {}) };
+    track('question_asked', asked);
 
     try {
         // auto: the server reads the language (any Hangul = ko) - 'ko' sent English / Japanese through Korean MT
@@ -976,10 +1019,16 @@ async function ask(question, fromInput = false, source = 'typed') {
         const previous = isGuest() ? null : previousHistoryId(source);
         const thread = isGuest() ? null : currentThread;
         const response = await api('/query', { method: 'POST', headers, body: {
-            question, language: 'auto', source,
+            question, language: 'auto',
+            // 'link' is the server's to say (a campaign without a source): an API older than it refuses the word
+            ...(source === 'link' ? {} : { source }),
+            ...(campaign ? { campaign } : {}),
             ...(previous != null ? { previous_history_id: previous } : {}),
             ...(thread != null ? { thread_id: thread } : {}),
         } });
+        link = null;
+        forgetLink();
+        track('question_answered', { ...asked, has_rows: hasRows(response) ? 'yes' : 'no' });
         // Until /me (below) says otherwise: a question without a result is given back by the server
         if (isGuest()) {
             me.guest_left = 0;
@@ -1021,6 +1070,7 @@ async function ask(question, fromInput = false, source = 'typed') {
             me.guest_left = 0;
             markGuestAsked();
             renderAccount();
+            track('guest_limit');
             guestDialog.showModal();
         }
     } finally {
@@ -1655,9 +1705,17 @@ function renderTableCard(result, loadAll, loadChart) {
 
     const toolbar = el('div', 'flex items-center justify-between gap-3 px-4 py-3 border-b border-white/5 text-xs text-slate-400');
     const rowCount = el('span', 'tabular-nums');
+    const totals = () => ({ n: result.rows.length.toLocaleString(locale), total: result.total_rows?.toLocaleString(locale) });
     const countRows = () => {
         const n = result.rows.length;
-        rowCount.textContent = t(result.truncated ? 'result.rows.top' : 'result.rows', { n });
+        if (!result.truncated || !result.total_rows) {
+            rowCount.textContent = t(result.truncated ? 'result.rows.top' : 'result.rows', { n });
+            return;
+        }
+        // A company may have a row per year: how many companies is said apart from the rows
+        const companies = result.total_companies > 1
+            ? `${t('result.total-companies', { n: result.total_companies.toLocaleString(locale) })} · ` : '';
+        rowCount.textContent = companies + t('result.rows.of', totals());
     };
     countRows();
     toolbar.appendChild(rowCount);
@@ -1820,6 +1878,7 @@ function renderTableCard(result, loadAll, loadChart) {
         try {
             const full = await loadAll();
             Object.assign(result, { rows: full.rows, truncated: full.truncated, money: full.money,
+                total_rows: full.total_rows ?? null, total_companies: full.total_companies ?? null,
                 sources: full.sources, charts: full.charts, display: full.display ?? result.display });
             loadAll = null; // still truncated only under SQL_FULL_MAX_ROWS - nothing more to load
             numericCols = numericColumns();
@@ -1849,7 +1908,7 @@ function renderTableCard(result, loadAll, loadChart) {
             footer.appendChild(moreBtn);
         } else if (result.truncated && loadAll) {
             const box = el('div', 'result-load-all');
-            const hint = el('p', null, t('result.load-all.hint', { n: result.rows.length }));
+            const hint = el('p', null, t(result.total_rows ? 'result.load-all.hint.of' : 'result.load-all.hint', totals()));
             const btn = el('button', 'result-load-all-btn', t('result.load-all'));
             btn.type = 'button';
             btn.addEventListener('click', () => showAll(btn, hint));
@@ -1857,7 +1916,7 @@ function renderTableCard(result, loadAll, loadChart) {
             footer.appendChild(box);
         } else if (result.truncated) {
             footer.appendChild(el('p', 'px-4 py-3 border-t border-white/5 text-xs text-slate-500',
-                t('result.truncated', { n: result.rows.length })));
+                t(result.total_rows ? 'result.truncated.of' : 'result.truncated', totals())));
         }
     }
     renderFooter();

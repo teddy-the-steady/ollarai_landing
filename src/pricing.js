@@ -1,5 +1,6 @@
 import './legal.js';
 import { issueBillingKey, readRedirect } from './beta/portone.js';
+import { trackCheckout } from './track.js';
 // Pro checkout on the pricing pages. The dialog shows the notices and takes the consents the terms
 // promise on the checkout screen, then:
 // - en/ja: POST /subscription/creem opens a Creem checkout (Merchant of Record, USD) tied to the member
@@ -168,6 +169,7 @@ if (button && dialog) {
                 return;
             }
             await saveBuyer(member.id, fullName, phoneNumber);
+            trackCheckout(domestic);
             // A modal <dialog> sits in the top layer, above PortOne's window - close it while that is
             // open (the form keeps its values), and bring it back for the result.
             dialog.close();
@@ -189,6 +191,7 @@ if (button && dialog) {
             return;
         }
 
+        trackCheckout(domestic);
         await startOverseasCheckout();
     });
 
