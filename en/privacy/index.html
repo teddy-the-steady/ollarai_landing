@@ -43,7 +43,7 @@
     <main class="pt-36 pb-24">
         <div class="container mx-auto px-6 max-w-3xl">
             <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">Privacy Policy</h1>
-            <p class="text-slate-500 text-sm mb-12">Effective date: December 27, 2026</p>
+            <p class="text-slate-500 text-sm mb-12">Effective date: December 28, 2026</p>
 
             <nav id="legal-toc" class="legal-toc glass-morphism rounded-2xl p-6 mb-12">
                 <p class="text-white font-bold mb-3">Contents</p>
@@ -59,8 +59,8 @@
                 <div class="legal-summary">
                     <p class="legal-summary-title">At a glance</p>
                     <dl>
-                        <div><dt>What we collect</dt><dd>Email, password (encrypted), Google account information (if you sign in with Google), questions and query history, ratings and comments on answers (if you leave them), conversation sharing information (if you share), access logs, payment and subscription information (if you use the Paid Service), a temporary account identifier (if you ask without signing in)</dd></div>
-                        <div><dt>Why</dt><dd>Account management, answering your questions, payments for the Paid Service, improving the Service and our AI</dd></div>
+                        <div><dt>What we collect</dt><dd>Email, password (encrypted), Google account information (if you sign in with Google), questions and query history, ratings and comments on answers (if you leave them), conversation sharing information (if you share), access logs, traffic source, payment and subscription information (if you use the Paid Service), a temporary account identifier and a browser identifier (if you ask without signing in)</dd></div>
+                        <div><dt>Why</dt><dd>Account management, answering your questions, payments for the Paid Service, improving the Service and our AI, usage analytics</dd></div>
                         <div><dt>Sharing with third parties</dt><dd>Creem (overseas payments only)</dd></div>
                         <div><dt>Processors</dt><dd>Supabase, Amazon Web Services, Google, Cloudflare, PortOne, KG Inicis</dd></div>
                         <div><dt>International transfers</dt><dd>Japan (authentication), United States (question analysis, analytics, automated-request checks), Estonia (overseas payments)</dd></div>
@@ -77,7 +77,7 @@
                     <li><strong>Improving the Service and our AI:</strong> analyzing errors, reviewing ratings and comments left on answers, improving retrieval-augmented generation (RAG) data, and training and evaluating AI models (using pseudonymized data under Article 8)</li>
                     <li><strong>Preventing misuse:</strong> detecting and blocking abnormal access and excessive requests, limiting the number of questions asked without signing in, and blocking automated requests (bots)</li>
                     <li><strong>Notifying pre-registered users:</strong> sending news about the launch and beta opening</li>
-                    <li><strong>Website analytics:</strong> understanding traffic and improving the website</li>
+                    <li><strong>Website analytics:</strong> understanding traffic and how the Service is used by traffic source (links such as ads), and improving the website</li>
                 </ol>
 
                 <h2 id="items">Article 2. Personal Information We Process</h2>
@@ -89,14 +89,14 @@
                         <tbody>
                             <tr><td>Sign-up (required)</td><td>Email address, password, display language</td><td>Sign-up screen</td></tr>
                             <tr><td>Google sign-in (required if chosen)</td><td>Email address, name, profile picture, Google account identifier</td><td>Received from Google</td></tr>
-                            <tr><td>Using the Service (required)</td><td>Questions you enter, SQL and query results generated from them, plan (free/paid), usage counts (daily and monthly), last access time, IP address</td><td>Generated or collected while you use the Service</td></tr>
-                            <tr><td>Asking without signing in (required to use it)</td><td>Temporary account identifier, the question you enter, SQL and query results generated from it, time of the question, IP address, and browser and device information for the automated-request check</td><td>Generated or collected while you use the Service (the automated-request check through Cloudflare)</td></tr>
+                            <tr><td>Using the Service (required)</td><td>Questions you enter, SQL and query results generated from them, plan (free/paid), usage counts (daily and monthly), last access time, IP address, traffic source (the name of the link, such as an ad, if you asked after following one)</td><td>Generated or collected while you use the Service</td></tr>
+                            <tr><td>Asking without signing in (required to use it)</td><td>Temporary account identifier, browser identifier (a random number generated for each browser), the question you enter, SQL and query results generated from it, time of the question, IP address, traffic source (the name of the link, such as an ad, if you asked after following one), and browser and device information for the automated-request check</td><td>Generated or collected while you use the Service (the automated-request check through Cloudflare)</td></tr>
                             <tr><td>Rating an answer (optional)</td><td>Your rating of an answer (helpful / not helpful), the reason it fell short, a comment you enter, time of the rating</td><td>Rating buttons and comment field under an answer</td></tr>
                             <tr><td>Sharing a conversation (optional)</td><td>Share link identifier, the shared conversation and what it covers (questions up to the time of sharing), times the link was created and updated, number of views of the shared page</td><td>Created when you make or update a link with the Share button, and when the shared page is opened</td></tr>
                             <tr><td>Domestic payments (required for the Paid Service)</td><td>Buyer's name, mobile phone number, order number, payment amount and time, payment status, card issuer, partially masked card number, billing key for recurring payments, subscription information (plan, start date, next billing date, cancellation time)</td><td>Entered on the checkout screen or collected through our payment service provider</td></tr>
                             <tr><td>Overseas payments (required for the Paid Service)</td><td>Creem customer and subscription identifiers, order number, payment amount, currency and time, payment status, country, subscription information (plan, start date, next billing date, cancellation time)</td><td>Received from Creem</td></tr>
                             <tr><td>Pre-registration (optional)</td><td>Email address, registration date and time, selected language</td><td>Pre-registration form on the website</td></tr>
-                            <tr><td>Website visits (automatic)</td><td>Cookie identifiers, pages visited and time of visit, browser and device information, IP address</td><td>Google Analytics</td></tr>
+                            <tr><td>Website visits (automatic)</td><td>Cookie identifiers, pages visited and time of visit, traffic source, usage events (such as whether a question was asked and answered, sign-up, and checkout started or completed; never the text of a question), browser and device information, IP address</td><td>Google Analytics</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -119,8 +119,8 @@
                         </thead>
                         <tbody>
                             <tr><td>Account information (email, account identifier, usage tier)</td><td>Until account closure</td><td>Performance of the service agreement</td></tr>
-                            <tr><td>Questions, query history, ratings and comments on answers, access logs</td><td>180 days from collection</td><td>Performance of the service agreement, error analysis, and misuse prevention</td></tr>
-                            <tr><td>Records of a question asked without signing in (temporary account identifier, question and query history, ratings and comments on answers, IP address)</td><td>30 days from creation</td><td>Providing the Service and misuse prevention</td></tr>
+                            <tr><td>Questions, query history, traffic source, ratings and comments on answers, access logs</td><td>180 days from collection</td><td>Performance of the service agreement, error analysis, usage analytics, and misuse prevention</td></tr>
+                            <tr><td>Records of a question asked without signing in (temporary account identifier, browser identifier, question and query history, traffic source, ratings and comments on answers, IP address)</td><td>30 days from creation</td><td>Providing the Service, usage analytics, and misuse prevention</td></tr>
                             <tr><td>Conversation sharing information (share link identifier, what is shared, times created and updated, number of views)</td><td>Until sharing is turned off or the conversation is deleted; deleted earlier if all the shared question records are deleted after the retention periods above (180 days for members, 30 days for questions asked without signing in) or the member closes their account</td><td>Performance of the service agreement</td></tr>
                             <tr><td>Billing key for recurring payments, buyer's name and mobile phone number (domestic payments), subscription information</td><td>Until the subscription is cancelled or the account is closed</td><td>Performance of the service agreement</td></tr>
                             <tr><td>Records of contracts and withdrawals</td><td>5 years</td><td>Article 6 of the Act on the Consumer Protection in Electronic Commerce</td></tr>
@@ -185,7 +185,7 @@
                         <tbody>
                             <tr><td>Supabase Inc.<br><a href="https://supabase.com/privacy" target="_blank" rel="noopener">supabase.com/privacy</a></td><td>Japan</td><td>Email address, encrypted password, account identifier, display language; with Google sign-in, name, profile picture and Google account identifier; when asking without signing in, a temporary account identifier</td><td>Member authentication</td><td>Sent over the network at sign-up and sign-in, and when you ask without signing in</td><td>Until account closure (temporary accounts: 30 days from creation)</td></tr>
                             <tr><td>Google LLC (Gemini API)<br><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a></td><td>United States</td><td>Questions you enter (including translated or processed forms)</td><td>Analyzing questions and verifying and refining SQL</td><td>Sent over the network when you submit a question</td><td>As set out in Google's API terms of service</td></tr>
-                            <tr><td>Google LLC (Google Analytics)<br><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a></td><td>United States</td><td>Cookie identifiers, visit records, IP address</td><td>Website analytics</td><td>Sent over the network when you visit the website</td><td>2 months from collection</td></tr>
+                            <tr><td>Google LLC (Google Analytics)<br><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a></td><td>United States</td><td>Cookie identifiers, visit records (including traffic source and usage events), IP address</td><td>Website analytics</td><td>Sent over the network when you visit the website</td><td>2 months from collection</td></tr>
                             <tr><td>Armitage Labs OÜ (Creem)<br><a href="https://creem.io/privacy" target="_blank" rel="noopener">creem.io/privacy</a></td><td>Estonia</td><td>Email address, account identifier, selected plan</td><td>Overseas payments (Merchant of Record)</td><td>Sent over the network when you proceed with an overseas payment</td><td>As set out in Creem's Privacy Notice and applicable laws</td></tr>
                             <tr><td>Cloudflare, Inc. (Cloudflare Turnstile)<br><a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">cloudflare.com/privacypolicy</a></td><td>United States</td><td>IP address, browser and device information</td><td>Checking for automated requests (bots)</td><td>Sent over the network when you ask without signing in</td><td>As set out in Cloudflare's Privacy Policy</td></tr>
                         </tbody>
@@ -218,9 +218,9 @@
 
                 <h2 id="cookies">Article 10. Automatic Collection Tools and How to Refuse Them</h2>
                 <ol>
-                    <li><strong>Browser storage:</strong> authentication information that keeps you signed in, and display settings (language, display currency for amounts, whether the introduction was shown, your answer mode selection), are stored in your browser's local storage. Authentication information is deleted when you sign out. When you ask without signing in, a temporary account's authentication information is stored in the same place; it is no longer used once you sign in or clear your browser storage. The buyer's name and mobile phone number entered on the domestic checkout screen are kept only in that member's browser so they need not be typed again; they are not sent to the Operator and are deleted when the subscription is completed or you sign out.</li>
+                    <li><strong>Browser storage:</strong> authentication information that keeps you signed in, and display settings (language, display currency for amounts, whether the introduction was shown, your answer mode selection), are stored in your browser's local storage. Authentication information is deleted when you sign out. When you ask without signing in, a temporary account's authentication information is stored in the same place; it is no longer used once you sign in or clear your browser storage. To limit the number of questions asked without signing in, a randomly generated browser identifier and a marker that a question has been asked are also kept in local storage; the identifier is sent to the Operator's server when you use the Service without being signed in. Both remain when you sign in or out and are deleted when you clear your browser storage. The buyer's name and mobile phone number entered on the domestic checkout screen are kept only in that member's browser so they need not be typed again; they are not sent to the Operator and are deleted when the subscription is completed or you sign out. A question passed on by a link, the link's name, and markers that keep a sign-up or payment from being counted twice are kept in session storage and are deleted at the latest when you close the tab.</li>
                     <li><strong>Google sign-in:</strong> the Google sign-in button on the sign-in screen is provided by Google, which may use cookies and similar technologies to show the button and process the sign-in, under the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</li>
-                    <li><strong>Analytics cookies:</strong> Google Analytics cookies are used for website analytics.</li>
+                    <li><strong>Analytics cookies:</strong> Google Analytics cookies are used for website analytics. The text of your questions, your email address, and your account identifier are not sent to Google Analytics.</li>
                     <li><strong>Automated-request check:</strong> when you ask without signing in, Cloudflare Turnstile processes browser and device information to check that the request comes from a person, in accordance with <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare's Privacy Policy</a>.</li>
                     <li><strong>Checkout screen:</strong> on the checkout screen, our payment service provider or Creem may use cookies and similar technologies for payment processing and fraud prevention, under their own privacy policies.</li>
                     <li>The Operator does not collect or use behavioral information for online targeted advertising and does not use advertising cookies.</li>
@@ -276,8 +276,9 @@
                     <li>December 7, 2026: With the introduction of questions asked without signing in, added the purposes, items, and retention period (30 days) for the temporary account identifier, IP address and related information, and added entrustment and international transfer to Cloudflare for checking automated requests, and added the purposes, items, and retention period for ratings and comments on answers (optional)</li>
                     <li>December 18, 2026: With the introduction of conversation sharing, added the purposes, items, and retention period for conversation sharing information (optional), what becomes visible when you share, and how to turn sharing off</li>
                     <li>December 27, 2026: With the introduction of conversation deletion, added how deleted records are handled and when they are destroyed</li>
+                    <li>December 28, 2026: For analytics of visits through links such as ads, added the purpose, items, and retention period for traffic source and usage events, and added the browser identifier used to limit questions asked without signing in and browser session storage</li>
                 </ul>
-                <p>This Privacy Policy takes effect on December 27, 2026.</p>
+                <p>This Privacy Policy takes effect on December 28, 2026.</p>
             </article>
         </div>
     </main>
