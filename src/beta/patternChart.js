@@ -27,6 +27,11 @@ const chromeOptions = (p) => ({
 // Moving averages (server `ma`: 5 / 20 / 60 / 120 days, or 5 / 10 / 20 / 60 weeks on weekly bars), by order
 const MA_COLORS = ['#f472b6', '#fb923c', '#38bdf8', '#a78bfa'];
 const MARKET_LINE = '#0ea5e9';
+// The years laid over each other: the past ones recede, the newest and the average carry the colour
+const YEAR_COLORS = {
+    dark: { past: '#64748b', picked: '#e2e8f0', newest: '#d97706', average: '#0ea5e9' },
+    light: { past: '#94a3b8', picked: '#334155', newest: '#d97706', average: '#0284c7' },
+};
 const maWeekly = (chart) => chart.timeframe === 'W' || chart.bars === 'W';
 
 let libraryPromise = null;
@@ -97,8 +102,114 @@ function footer(chart) {
     return box;
 }
 
+// The same month or occasion of several years (server market_charts.py `years`): a line per year by its session,
+// their average, and a button per line - it names the line's change (at the cursor, else at its end) and, pressed,
+// brings it to the front
+async function renderYearsChart(container, chart) {
+    const { createChart, CrosshairMode } = await library();
+    const head = document.createElement('div');
+    head.className = 'pattern-chart-head';
+    const title = document.createElement('strong');
+    title.textContent = chart.label?.[lang] ?? chart.label?.en;
+    const meta = document.createElement('span');
+    const years = chart.years;
+    meta.textContent = t('result.chart.years', { from: years[0].year, to: years.at(-1).year });
+    head.append(title, meta);
+    const area = document.createElement('div');
+    area.className = 'pattern-chart-area';
+    const legend = document.createElement('div');
+    legend.className = 'pattern-chart-years';
+    const foot = document.createElement('div');
+    foot.className = 'pattern-chart-foot';
+    const axis = document.createElement('span');
+    axis.textContent = t(`result.chart.index_${chart.zero}`);
+    const note = document.createElement('p');
+    note.className = 'pattern-chart-disclaimer';
+    note.textContent = t('result.chart.disclaimer_price');
+    foot.append(axis, note);
+    container.replaceChildren(head, area, legend, foot);
+
+    // the chart needs times: a session's number as a day
+    const DAY = 86400;
+    const OFFSET = 1000;
+    const session = (time) => time / DAY - OFFSET;
+    const sessionName = (time) => {
+        const n = session(time);
+        return chart.zero === 'day' ? (n ? `D${n > 0 ? '+' : ''}${n}` : 'D') : n ? t('result.chart.session', { n }) : t('result.chart.session_before');
+    };
+    const chrome = chromeOptions(palette());
+    const view = createChart(area, {
+        height: 260,
+        ...chrome,
+        timeScale: { ...chrome.timeScale, tickMarkFormatter: sessionName },
+        layout: { ...chrome.layout, background: { color: 'transparent' }, fontSize: 11, attributionLogo: true },
+        crosshair: { mode: CrosshairMode.Normal },
+        localization: { priceFormatter: (v) => v.toFixed(1), timeFormatter: sessionName },
+        handleScroll: false,
+        handleScale: false,
+    });
+    const newest = years.at(-1).year;
+    const rows = years.map(y => ({ id: y.year, name: String(y.year), points: y.points, role: y.year === newest ? 'newest' : 'past' }));
+    if (chart.average.length) {
+        rows.push({ id: 'average', name: t('result.chart.average', { n: chart.average_years }), points: chart.average, end: chart.average_end, role: 'average' });
+    }
+    let picked = null;
+    const color = (row) => YEAR_COLORS[currentTheme()][row.id === picked && row.role === 'past' ? 'picked' : row.role];
+    const width = (row) => (row.id === picked || row.role === 'average' ? 3 : row.role === 'newest' ? 2 : 1);
+    const change = (value) => `${value > 100 ? '+' : ''}${(value - 100).toFixed(1)}%`;
+    rows.forEach(row => {
+        row.values = new Map(row.points);
+        row.line = view.addLineSeries({ priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: row.role !== 'past' });
+        row.line.setData(row.points.map(([n, value]) => ({ time: (n + OFFSET) * DAY, value })));
+        row.button = document.createElement('button');
+        row.button.type = 'button';
+        row.key = document.createElement('i');
+        row.text = document.createElement('span');
+        row.button.append(row.key, row.text);
+        row.button.addEventListener('click', () => {
+            picked = picked === row.id ? null : row.id;
+            paint();
+        });
+        legend.appendChild(row.button);
+    });
+    const name = (n) => rows.forEach(row => {
+        const [last, end] = row.points.at(-1);
+        // a year whose day has only just come has no change after it yet
+        const value = n != null ? row.values.get(n) : last > 0 ? row.end ?? end : null;
+        row.text.textContent = `${row.name} ${value == null ? '–' : change(value)}`;
+    });
+    const paint = () => rows.forEach(row => {
+        row.line.applyOptions({ color: color(row), lineWidth: width(row) });
+        row.key.style.background = color(row);
+        row.button.classList.toggle('is-active', row.id === picked);
+        row.button.setAttribute('aria-pressed', String(row.id === picked));
+    });
+    name(null);
+    paint();
+    view.subscribeCrosshairMove(e => name(e.time == null ? null : session(e.time)));
+    view.timeScale().fitContent();
+
+    const onTheme = () => {
+        if (!area.isConnected) return window.removeEventListener('themechange', onTheme);
+        view.applyOptions(chromeOptions(palette()));
+        paint();
+    };
+    window.addEventListener('themechange', onTheme);
+    const resize = new ResizeObserver(() => {
+        view.applyOptions({ width: area.clientWidth });
+        view.timeScale().fitContent();
+    });
+    resize.observe(area);
+    return () => {
+        window.removeEventListener('themechange', onTheme);
+        resize.disconnect();
+        view.remove();
+    };
+}
+
 // Draws `chart` into `container`; returns a function that removes it (the chart listens to resizes)
 export async function renderPatternChart(container, chart) {
+    if (chart.years) return renderYearsChart(container, chart);
     const { createChart, CrosshairMode } = await library();
     container.replaceChildren(header(chart));
     const area = document.createElement('div');
