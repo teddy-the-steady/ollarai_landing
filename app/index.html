@@ -59,7 +59,8 @@
         </div>
     </nav>
 
-    <!-- Members: conversations (GET /threads), the one asked in last first. Fixed on the left from lg,
+    <!-- Members: conversations (GET /threads), the one asked in last first. Guests: an empty list with a way to sign in.
+         Terms, fee and business info at the end (.site-info). Fixed on the left from lg,
          a drawer below it. A conversation opens in #results (?t=<id>); "새 질문" starts a new one. -->
     <aside id="thread-sidebar" class="thread-sidebar hidden" aria-label="대화 목록" data-i18n-aria-label="app.threads.label">
         <div class="thread-sidebar-head">
@@ -69,6 +70,16 @@
         <div id="thread-list" class="thread-list"></div>
         <p id="thread-status" class="thread-status hidden"></p>
         <button id="thread-more" type="button" class="thread-more hidden" data-i18n="app.threads.more">더 보기</button>
+        <div class="site-info thread-sidebar-foot">
+            <div class="site-info-links">
+                <a href="/pricing/" data-path="/pricing/" class="hover:text-primary transition" data-i18n="app.footer.pricing">요금 안내</a>
+                <a href="/terms/" data-path="/terms/" class="hover:text-primary transition" data-i18n="app.footer.terms">이용약관</a>
+                <a href="/terms/#refund" data-path="/terms/#refund" class="hover:text-primary transition" data-i18n="app.footer.refund">환불 정책</a>
+                <a href="/privacy/" data-path="/privacy/" class="hover:text-primary transition" data-i18n="app.footer.privacy">개인정보처리방침</a>
+            </div>
+            <p data-i18n="app.footer.fee">무료로 시작 · Pro 월 9,900원 (부가세 포함)</p>
+            <p data-i18n-html="app.footer.company">Nexora · 강원특별자치도 강릉시 관대길 26, 203호 · <a href="mailto:contact@ollarai.com" class="hover:text-primary transition">contact@ollarai.com</a> · <a href="https://www.ftc.go.kr/bizCommPop.do?wrkr_no=2262307642" target="_blank" rel="noopener" class="hover:text-primary transition">사업자정보</a></p>
+        </div>
     </aside>
     <div id="thread-backdrop" class="thread-backdrop hidden"></div>
     <!-- From lg the sidebar stays folded: hovering this left-edge strip (or the sidebar) shows it -->

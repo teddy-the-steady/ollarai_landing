@@ -70,6 +70,7 @@ guestDialog.addEventListener('click', (e) => {
 document.getElementById('guest-login').href = guestLoginUrl();
 // Terms 제5조: a non-member's question is under the terms and the privacy policy, linked where it's asked
 document.getElementById('guest-agree').innerHTML = t('app.guest.agree', { terms: sitePath('/terms/'), privacy: sitePath('/privacy/') });
+document.querySelectorAll('.site-info [data-path]').forEach(link => { link.href = sitePath(link.dataset.path); });
 
 // Under the guest's answer: sign in to keep asking
 function guestCta() {
@@ -97,6 +98,7 @@ function renderAccount() {
     account.classList.toggle('hidden', guest);
     account.classList.toggle('flex', !guest);
     document.getElementById('guest-login').classList.toggle('hidden', !guest);
+    if (guest) showSidebar();
     document.getElementById('guest-note').classList.toggle('hidden', !guestLeft());
     const emailEl = document.getElementById('account-email');
     emailEl.textContent = me.email || '';
@@ -243,7 +245,7 @@ document.getElementById('pending-refresh-btn').addEventListener('click', async (
 // Members: every question is asked in a conversation (the server's query_history.thread_id). The sidebar
 // lists them (GET /threads); opening one shows its questions (GET /threads/{id}) at ?t=<id>, and a question
 // typed there follows its last answer (previous_history_id). "새 질문" starts a new conversation. Guests
-// have their one question and no sidebar.
+// have their one question and no conversations: their sidebar says to sign in (threadsStarted stays false).
 
 const THREADS_PAGE_SIZE = 30;
 const threadSidebar = document.getElementById('thread-sidebar');
@@ -261,13 +263,18 @@ let currentThread = null;  // the open conversation's id; null: a new one (the n
 let threadLastId = null;   // its newest question's history id: what a typed question follows
 let threadLoad = 0;        // bumped per open, so a slow GET /threads/{id} doesn't land in another one
 
-function startThreads() {
-    threadsStarted = true;
+function showSidebar() {
     document.body.classList.add('has-threads');
     threadSidebar.classList.remove('hidden');
     threadToggle.classList.remove('hidden');
     threadToggle.classList.add('flex');
     syncNavHeight();
+    if (isGuest()) renderThreads();
+}
+
+function startThreads() {
+    threadsStarted = true;
+    showSidebar();
     loadThreads();
     const id = threadFromUrl();
     if (id && !sharedToken) openThread(id, false);
@@ -384,7 +391,15 @@ function renderThreads() {
         row.append(item, share, remove);
         threadListEl.appendChild(row);
     });
-    if (!threads.length) threadListEl.appendChild(el('p', 'thread-empty', t('app.threads.empty')));
+    if (!threads.length) {
+        const empty = el('p', 'thread-empty', t(isGuest() ? 'app.threads.guest' : 'app.threads.empty'));
+        if (isGuest()) {
+            const link = el('a', 'block mt-1 font-semibold text-primary', t('app.guest.login'));
+            link.href = guestLoginUrl();
+            empty.appendChild(link);
+        }
+        threadListEl.appendChild(empty);
+    }
     threadMore.classList.toggle('hidden', !threadsBefore);
 }
 
@@ -435,6 +450,12 @@ threadSidebar.addEventListener('mouseleave', () => setPeek(false));
 
 document.getElementById('thread-new').addEventListener('click', () => {
     if (busy) return;
+    // A guest's one answer stays on the page: asking again takes signing in
+    if (isGuest() && !guestLeft()) {
+        setDrawer(false);
+        guestDialog.showModal();
+        return;
+    }
     newThread(true);
 });
 

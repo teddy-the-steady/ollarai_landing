@@ -909,6 +909,10 @@ html[lang="ja"] body {
     color: var(--brand-text);
 }
 .thread-more.hidden { display: none; }
+/* Terms, fee and business info at the sidebar's end */
+.site-info { font-size: 0.6875rem; line-height: 1.6; color: rgb(var(--c-slate-500)); }
+.site-info-links { display: flex; flex-wrap: wrap; gap: 0.125rem 0.75rem; margin-bottom: 0.25rem; }
+.thread-sidebar-foot { flex-shrink: 0; margin-top: auto; padding: 1.25rem 0.5rem 0; }
 .thread-more:disabled { opacity: 0.5; }
 
 /* The question a follow-up was answered as, under the card's title */
