@@ -443,6 +443,7 @@ window.setLang = function(lang) {
 }
 
 function applyLang(lang) {
+    const changed = lang !== currentLang;
     currentLang = lang;
     // Google's tag may read the address after this: the link's utm_* stay in it
     try { history.replaceState(null, '', '/' + lang + window.location.search); } catch (e) {}
@@ -485,6 +486,8 @@ function applyLang(lang) {
     document.getElementById('sim-sql-query').textContent = sd.query;
     document.getElementById('sim-sql-result').innerHTML = sd.result;
     document.getElementById('sim-source').textContent = sd.source;
+
+    if (changed) document.dispatchEvent(new Event('langchange'));
 }
 
 document.addEventListener('click', function(e) {
@@ -680,4 +683,17 @@ if (document.readyState === 'loading') {
     }, { threshold: 0.3 });
 
     observer.observe(demoEl);
+
+    // Language switched: drop the half-played question and start over in the new language
+    document.addEventListener('langchange', () => {
+        const wasRunning = running;
+        stopLoop();
+        demoIndex = 0;
+        queryEl.textContent = '';
+        thead.innerHTML = '';
+        tbody.innerHTML = '';
+        if (noteEl) { noteEl.textContent = ''; noteEl.classList.remove('visible'); }
+        if (stepEl) stepEl.textContent = '';
+        if (wasRunning) runLoop();
+    });
 })();
