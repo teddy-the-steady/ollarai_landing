@@ -76,6 +76,18 @@ https://ollarai.com/app/?lang=ko&q=<question, URL-encoded>&utm_source=youtube&ut
 
 Google Analytics events (`src/track.js`): `link_open`, `question_asked`, `question_answered`, `guest_limit`, `sign_up`, `begin_checkout`, `purchase`. Their parameters are `link_campaign`, `question_source`, `visitor`, `has_rows`. Never send question text, an email or an account id: the privacy policy covers website statistics only.
 
+## 🖼️ Link previews (Open Graph)
+
+- Landing page: its own tags in `index.html` (`/en/`, `/ja/`: `build-locale-pages.js`).
+- Every other page: `og-tags.js` (Vite plugin) writes them at build time from the page's `<title>`, description and language.
+- A shared conversation (`/app/?s=<token>`): `cloudfront/locale-redirect.js` sends preview crawlers to the API's `GET /shared/<token>/preview` (the question as the title, the answer's summary or first rows as the description). Deploy the API first, then publish the function. Check with:
+
+```bash
+curl -A "facebookexternalhit/1.1; kakaotalk-scrap/1.0" "https://ollarai.com/app/?s=<token>"
+```
+
+Messengers keep a preview they have fetched: clear KakaoTalk's in Kakao Developers > 도구 > 공유 디버거.
+
 ## 🔧 Configuration
 
 ### Vite (`vite.config.js`)

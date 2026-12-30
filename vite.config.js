@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import { resolve, dirname } from 'path'
 import { fileURLToPath } from 'url'
+import ogTags from './og-tags.js'
 
 const root = dirname(fileURLToPath(import.meta.url))
 
@@ -18,6 +19,7 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
+    plugins: [ogTags(resolve(root, 'index.html'))],
     build: {
       outDir: 'dist',
       emptyOutDir: true,
