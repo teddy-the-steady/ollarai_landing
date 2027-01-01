@@ -2,7 +2,12 @@
 const DECIDE = 5;       // px moved before the way is known - under the browsers' own slop, so before it scrolls
 const REST_MS = 200;
 
+// iOS (every browser there is WebKit; only it knows this property) sends a table back to its start on the axis whose
+// overflow is hidden. Its own scrolling keeps to one way for a swipe that sets out straight, so it is left to that.
+const IOS = CSS.supports('-webkit-touch-callout', 'none');
+
 export function lockScrollAxis(scroller) {
+    if (IOS) return;
     let from = null;
     let timer = 0;
     const free = () => {
