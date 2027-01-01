@@ -74,7 +74,9 @@ https://ollarai.com/app/?lang=ko&q=<question, URL-encoded>&utm_source=youtube&ut
 - `utm_campaign`: letters, digits, `_` and `-`, up to 64. It goes to the API with the first question asked (`campaign`), and is counted there by `campaign_report.py`.
 - `/?q=...` works too (sent on to `/app/`). The question survives signing in in the same tab (`src/beta/link.js`).
 
-Google Analytics events (`src/track.js`): `link_open`, `question_asked`, `question_answered`, `guest_limit`, `sign_up`, `begin_checkout`, `purchase`. Their parameters are `link_campaign`, `question_source`, `visitor`, `has_rows`. Never send question text, an email or an account id: the privacy policy covers website statistics only.
+An ad can have its own first screen (`src/beta/adScreens.js`): a guest coming with its `utm_campaign` and language sees the ad's question already answered and its other questions as buttons that ask on the tap. So far `global_en` (also `global_en_<anything>`), English.
+
+Google Analytics events (`src/track.js`): `link_open`, `ad_show_all`, `question_asked`, `question_answered`, `guest_limit`, `sign_up`, `begin_checkout`, `purchase`. Their parameters are `link_campaign`, `question_source`, `visitor`, `has_rows`. Never send question text, an email or an account id: the privacy policy covers website statistics only.
 
 ## 🖼️ Link previews (Open Graph)
 

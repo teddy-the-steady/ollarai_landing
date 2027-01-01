@@ -14,6 +14,7 @@ import { exampleQuestions } from './beta/examples.js';
 import { rowFilings, tableFilings, filingLabel, systemName, refLink, refTopic, STATEMENTS, TOPICS } from './beta/sources.js';
 import { renderPatternChart } from './beta/patternChart.js';
 import { takeLink, forgetLink } from './beta/link.js';
+import { adScreenFor } from './beta/adScreens.js';
 import { track, trackSignUp } from './track.js';
 
 // Windows has no flag glyphs (🇰🇷 shows as "KR"): the flags-only Twemoji font, loaded there alone
@@ -36,8 +37,9 @@ let busy = false;
 function showView(name) {
     VIEWS.forEach(v => document.getElementById(`view-${v}`).classList.toggle('hidden', v !== name));
     if (name === 'query') {
+        if (ad && !adOpen && isGuest()) openAd();
         autoResize();  // a link's question was put in while the box was hidden
-        queryInput.focus();
+        if (!adOpen) queryInput.focus();  // on an ad's screen it would scroll past the answer (and open the keyboard)
     }
 }
 
@@ -94,12 +96,14 @@ const FREE_WARN_RATIO = 0.8;
 
 function renderAccount() {
     const guest = isGuest();
+    // An ad's visitor first sees what it does: the limit and signing in wait for the first answer (the menu has "Log in")
+    const quiet = guest && (adOpen || adWaiting);
     const account = document.getElementById('account');
     account.classList.toggle('hidden', guest);
     account.classList.toggle('flex', !guest);
-    document.getElementById('guest-login').classList.toggle('hidden', !guest);
+    document.getElementById('guest-login').classList.toggle('hidden', !guest || quiet);
     if (guest) showSidebar();
-    document.getElementById('guest-note').classList.toggle('hidden', !guestLeft());
+    document.getElementById('guest-note').classList.toggle('hidden', !guestLeft() || quiet);
     const emailEl = document.getElementById('account-email');
     emailEl.textContent = me.email || '';
     emailEl.classList.toggle('md:inline', !!me.email);
@@ -111,7 +115,7 @@ function renderAccount() {
     let badgeText = null;
     let badgeShort = null;
     if (guest) {
-        if (guestLeft()) {
+        if (guestLeft() && !quiet) {
             badgeText = t('app.guest.badge');
             badgeShort = t('app.guest.badge.short');
         }
@@ -929,6 +933,91 @@ if (link) {
     track('link_open', { link_campaign: link.campaign });
 }
 
+// ---------- an ad's first screen ----------
+// A guest who came by an ad that has one (src/beta/adScreens.js): the ad's question with its answer, then its other
+// questions, each asked on the tap. The first question closes it, and the page goes on as for every guest.
+const ad = link ? adScreenFor(link.campaign, lang) : null;
+let adOpen = false;
+let adWaiting = false;  // its first question is being answered
+const adEl = document.getElementById('ad-screen');
+const AD_ROWS = 5;
+
+function openAd() {
+    adOpen = true;
+    queryInput.value = '';  // answered right here: the box is for a question of their own
+    questionSource = 'typed';
+    queryInput.placeholder = t('app.ad.placeholder');
+    querySubmit.disabled = true;
+    queryTitle.classList.add('hidden');
+    queryExamples.classList.add('hidden');
+    examplesDismissed = true;
+
+    const answer = el('section', 'ad-answer');
+    const asked = el('p', 'ad-question');
+    asked.append(el('i', 'fas fa-magnifying-glass'), el('span', null, ad.question));
+    answer.append(asked, el('p', 'ad-count', t('app.ad.count', { n: ad.rows.length.toLocaleString(locale) })));
+    const table = el('table', 'ad-table');
+    const head = el('tr');
+    head.append(...['company', 'revenue', 'growth'].map(key => {
+        const th = el('th', null, t(`app.ad.${key}`));
+        th.scope = 'col';
+        return th;
+    }));
+    const thead = el('thead');
+    thead.appendChild(head);
+    const tbody = el('tbody');
+    const money = (millions) => (millions >= 1000
+        ? `$${(millions / 1000).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}B`
+        : `$${millions.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M`);
+    const addRows = (rows) => tbody.append(...rows.map(([company, revenue, growth]) => {
+        const tr = el('tr');
+        tr.append(el('td', null, company), el('td', null, money(revenue)),
+            el('td', 'ad-growth', `+${growth.toLocaleString(locale, { minimumFractionDigits: 1 })}%`));
+        return tr;
+    }));
+    addRows(ad.rows.slice(0, AD_ROWS));
+    table.append(thead, tbody);
+    const all = el('button', 'ad-all', t('app.ad.all', { n: ad.rows.length.toLocaleString(locale) }));
+    all.type = 'button';
+    all.addEventListener('click', () => {
+        addRows(ad.rows.slice(AD_ROWS));
+        all.remove();
+        track('ad_show_all', { link_campaign: link?.campaign });
+    });
+    answer.append(table, all);
+
+    const tries = el('div', 'ad-tries');
+    tries.append(el('p', 'ad-label', t('app.ad.try')), ...ad.tries.map(({ icon, question }) => {
+        const btn = el('button', 'ad-try');
+        btn.type = 'button';
+        btn.append(el('i', `fas ${icon}`), el('span', null, question), el('i', 'fas fa-arrow-right'));
+        btn.addEventListener('click', () => {
+            if (busy) return;
+            queryInput.value = question;  // kept in the box if it fails, to send again
+            questionSource = 'example';
+            queryForm.requestSubmit();
+        });
+        return btn;
+    }));
+    const agree = el('p', 'ad-agree');
+    agree.innerHTML = document.getElementById('guest-agree').innerHTML;
+    tries.appendChild(agree);
+
+    adEl.replaceChildren(el('h1', 'ad-title', t('app.ad.title')), el('p', 'ad-desc', t('app.ad.desc')), answer, tries,
+        el('p', 'ad-note', t('app.ad.note', { date: shareDate.format(new Date(`${ad.asOf}T12:00:00`)) })),
+        el('p', 'ad-label', t('app.ad.own')));
+    adEl.classList.remove('hidden');
+    renderAccount();
+}
+
+function closeAd() {
+    adOpen = false;
+    adWaiting = true;
+    adEl.classList.add('hidden');
+    renderAccount();
+    window.scrollTo({ top: 0 });
+}
+
 queryInput.addEventListener('input', () => {
     questionSource = 'typed';
     autoResize();
@@ -996,6 +1085,7 @@ const hasRows = (response) => (response.queries?.length ? response.queries : [re
 // fromInput clears the box on success.
 async function ask(question, fromInput = false, source = 'typed') {
     setBusy(true);
+    if (adOpen) closeAd();
     if (sharedToken) leaveShared();
     examplesDismissed = true;
     queryExamples.classList.add('hidden');
@@ -1075,6 +1165,10 @@ async function ask(question, fromInput = false, source = 'typed') {
         }
     } finally {
         setBusy(false);
+        if (adWaiting) {
+            adWaiting = false;
+            renderAccount();
+        }
         loadMe().catch(() => {});
     }
 }

@@ -72,6 +72,11 @@ const NEW_QUESTIONS = {
     ],
 };
 const NEW_SHOWN = 1;
+// English pages are for US investors: the server's examples are all about Korean companies (common/example_questions.py
+// _KOREAN), so they are left out there, two of NEW_QUESTIONS take their place, and the English lists name no Korean
+// stock or market (taken out 2027-01-01, when an ad's US visitors all left without asking).
+const US_ONLY = new Set(['en']);
+const US_NEW_SHOWN = 2;
 
 // Share-price / chart / market-value examples (the Pro chips until 2026-12-20, when every feature became free).
 // They read licensed sources, which the license gate shows everyone only once "DataSourceLicenses" opens them
@@ -136,24 +141,17 @@ const MARKET_QUESTIONS = {
         '마이크로소프트 주가가 50일 이동평균선보다 몇 % 위(아래)에 있어?',
     ],
     en: [
-        'Which Korean stocks hit the daily limit up on the latest trading day?',
-        'KOSDAQ stocks forming a double top right now',
-        'KOSPI stocks with an inverse head and shoulders in the last 20 trading days',
         'Nasdaq stocks with a MACD bullish crossover in the last 3 trading days, top 5 by volume',
         'Top 10 Nasdaq stocks by 3-month return',
         'Are gaps up or down more common lately?',
         'US companies with P/B under 3 and ROE above 20%: top 5 by 6-month stock return',
-        'Korean-listed stocks forming a bull flag right now',
         'Stocks that broke out to a new 52-week high today on volume at least 3x their 20-day average',
         'What are the 5 largest US companies by market cap?',
         'How many Nasdaq stocks are making higher highs and higher lows?',
-        'KOSDAQ stocks forming a head and shoulders right now',
         'Screen semiconductor stocks for moving average alignment on the daily chart',
         "Apple's market cap is how many times its 2025 net income?",
-        'KOSPI stocks with a false breakout in the last 20 trading days',
         'US-listed stocks that broke out of a Darvas box in the last 10 trading days',
         'Stocks whose trading volume tripled over the last month while the share price rose less than 3%',
-        "Today's KOSPI stocks with long upper shadows, top 5 by shadow length",
     ],
     ja: [
         '今日大陽線が出たナスダック銘柄、出来高上位5',
@@ -202,20 +200,14 @@ const FLOW_QUESTIONS = {
         '외국인 순매수 릴레이가 가장 긴 종목은 뭐야?',
     ],
     en: [
-        'Top 10 Korean stocks by foreign net buying over the last 5 trading days',
         'Top 10 most shorted US stocks by short interest percent of shares',
         'Top 10 US companies by insider buying in the last 3 months',
         'Top 10 holdings of Berkshire Hathaway',
-        'Which 5 KOSPI stocks did retail investors net buy the most over the last 20 trading days?',
         'Tesla short interest trend',
         'Who sold NVIDIA shares among insiders in the last month?',
         'Top 5 institutional holders of Apple',
-        'Top 10 KOSDAQ stocks by short selling ratio today',
         'Which 5 US stocks had the biggest percentage increase in short interest?',
         'Stocks with cluster insider buying in the last 3 months, top 5 by buy value',
-        "Top 5 US stocks held by Korea's National Pension Service",
-        'Samsung Electronics trading by investor type',
-        'Which stock has the longest foreign net buying streak?',
     ],
     ja: [
         '直近5営業日の外国人純買い越し上位10銘柄',
@@ -242,7 +234,7 @@ const FLOW_SHOWN = 2;
 // in turn, then the next MARKET_SHOWN / FLOW_SHOWN market and flow questions in turn while their sources are open
 export async function exampleQuestions(lang) {
     const data = await api(`/examples?lang=${lang}`, { auth: false }).catch(() => null);
-    const groups = data?.groups || {};
+    const groups = US_ONLY.has(lang) ? {} : data?.groups || {};
     const open = new Set(data?.open_sources || []);
     const allOpen = sources => sources.every(source => open.has(source));
     const lists = Object.values(groups).filter(questions => questions?.length);
@@ -250,7 +242,7 @@ export async function exampleQuestions(lang) {
     // A chip ends with "?" or no mark: older nights' wordings may still end with "." / "。"
     return [
         ...lists.map(pick).map(question => question.trim().replace(/[.。．]+$/u, '').trimEnd()),
-        ...nextInTurn(NEW_QUESTIONS[lang] || NEW_QUESTIONS.en, `ollarai-new-example:${lang}`, NEW_SHOWN),
+        ...nextInTurn(NEW_QUESTIONS[lang] || NEW_QUESTIONS.en, `ollarai-new-example:${lang}`, US_ONLY.has(lang) ? US_NEW_SHOWN : NEW_SHOWN),
         ...(allOpen(MARKET_SOURCES)
             ? nextInTurn(MARKET_QUESTIONS[lang] || MARKET_QUESTIONS.en, `ollarai-market-example:${lang}`, MARKET_SHOWN) : []),
         ...(allOpen(FLOW_SOURCES)
