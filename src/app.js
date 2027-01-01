@@ -13,6 +13,7 @@ import { lang, locale, t, applyI18n, sitePath } from './beta/i18n.js';
 import { exampleQuestions } from './beta/examples.js';
 import { withCountry, withChart, colKey, arrange, moved, sortedRows } from './beta/tableOrder.js';
 import { columnDrag } from './beta/columnDrag.js';
+import { lockScrollAxis } from './beta/scrollAxis.js';
 import { rowFilings, tableFilings, filingLabel, systemName, refLink, refTopic, STATEMENTS, TOPICS } from './beta/sources.js';
 import { renderPatternChart } from './beta/patternChart.js';
 import { takeLink, forgetLink } from './beta/link.js';
@@ -1857,6 +1858,7 @@ function renderTableCard(result, loadAll, loadChart) {
     card.appendChild(orderBar);
 
     const scroller = el('div', 'result-table-scroll');
+    lockScrollAxis(scroller);
     const table = el('table', 'result-table');
     scroller.appendChild(table);
     card.appendChild(scroller);
@@ -2019,7 +2021,7 @@ function renderTableCard(result, loadAll, loadChart) {
         if (cols.length > 1) {
             inner.appendChild(moveGrip(col, key));
             th.classList.add('is-movable');
-            th.addEventListener('pointerdown', (e) => { if (!moving) drag.press(e, th); });
+            if (!moving) drag.watch(th);
         }
         th.appendChild(inner);
         if (moving) {

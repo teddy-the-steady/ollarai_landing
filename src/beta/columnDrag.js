@@ -8,7 +8,7 @@ const SETTLE_MS = 200;
 
 // onDrop(from, to): the new order, at once; onLanded(): the column is in its place, draw the table anew.
 // pinned(from, to): a column dropped there stays at the left edge while the table is scrolled.
-// Returns { press(event, th), end() }.
+// Returns { watch(th), end() }.
 export function columnDrag({ table, scroller, count, pinned, onDrop, onLanded }) {
     let press = null;   // a header held, not off yet
     let drag = null;    // the column in hand
@@ -190,9 +190,13 @@ export function columnDrag({ table, scroller, count, pinned, onDrop, onLanded })
         drag = null;
     }
 
-    // A finger holding a column moves it, not the page (there from the start: added later, the browser ignores it)
-    table.addEventListener('touchmove', (e) => { if (drag && e.cancelable) e.preventDefault(); }, { passive: false });
+    // A header that can be held. A finger holding it moves the column, not the page: listened to from the start (added
+    // later, the browser ignores it), and on headers alone - the rows scroll as the browser does it
+    function watch(th) {
+        th.addEventListener('pointerdown', (e) => start(e, th));
+        th.addEventListener('touchmove', (e) => { if (drag && e.cancelable) e.preventDefault(); }, { passive: false });
+    }
     table.addEventListener('contextmenu', (e) => { if (drag) e.preventDefault(); });
 
-    return { press: start, end };
+    return { watch, end };
 }
