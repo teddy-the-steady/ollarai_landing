@@ -3,11 +3,11 @@ const DECIDE = 5;       // px moved before the way is known - under the browsers
 const REST_MS = 200;
 
 // iOS (every browser there is WebKit; only it knows this property) sends a table back to its start on the axis whose
-// overflow is hidden, so the way is kept differently there (scrollAcross)
+// overflow is hidden, so the way is kept differently there (scrollByHand)
 const IOS = CSS.supports('-webkit-touch-callout', 'none');
 
 export function lockScrollAxis(scroller) {
-    if (IOS) return scrollAcross(scroller);
+    if (IOS) return scrollByHand(scroller);
     let from = null;
     let timer = 0;
     const free = () => {
@@ -49,30 +49,39 @@ const GLIDE = 0.998;    // speed kept per ms after the finger, as iOS does
 const SLOWEST = 0.02;   // px per ms: at rest
 const RECENT_MS = 100;  // the finger's last moves that give the glide its speed
 
-// iOS: down is the browser's own scrolling, held to that way by touch-action; across is scrolled here
-function scrollAcross(scroller) {
+// iOS: both ways are scrolled here. Were one left to the browser, its glide would still be running under the next touch
+// and the table would go both ways at once. Only past the table's top or bottom is the page the browser's to scroll.
+function scrollByHand(scroller) {
     scroller.style.touchAction = 'pan-y pinch-zoom';
     let from = null;    // the finger, its way not known yet
-    let across = null;  // { x, left, moves }: scrolling across
+    let held = null;    // { side, start, at, moves }: scrolling, side 'scrollLeft' or 'scrollTop'
     let frame = 0;      // gliding on
     let caught = false; // this touch stopped a glide: not a tap on what is under it
+
+    const room = (side) => (side === 'scrollTop' ? scroller.scrollHeight - scroller.clientHeight
+        : scroller.scrollWidth - scroller.clientWidth);
+    // whether the table itself has rows left where the finger pulls (down: dy > 0, towards the top)
+    const hasRows = (dy) => (dy > 0 ? scroller.scrollTop > 0 : dy < 0 && scroller.scrollTop < room('scrollTop') - 1);
 
     const stop = () => {
         cancelAnimationFrame(frame);
         frame = 0;
     };
+    const drop = () => {
+        from = null;
+        held = null;
+    };
 
-    function glide(speed) {
-        let left = scroller.scrollLeft;
+    function glide(side, speed) {
+        let at = scroller[side];
         let last = performance.now();
         const step = (now) => {
             const ms = Math.max(0, now - last);
             last = now;
-            left += speed * ms;
+            at += speed * ms;
             speed *= GLIDE ** ms;
-            scroller.scrollLeft = left;
-            const end = scroller.scrollWidth - scroller.clientWidth;
-            frame = Math.abs(speed) < SLOWEST || left <= 0 || left >= end ? 0 : requestAnimationFrame(step);
+            scroller[side] = at;
+            frame = Math.abs(speed) < SLOWEST || at <= 0 || at >= room(side) ? 0 : requestAnimationFrame(step);
         };
         frame = requestAnimationFrame(step);
     }
@@ -80,43 +89,44 @@ function scrollAcross(scroller) {
     scroller.addEventListener('touchstart', (e) => {
         caught = frame !== 0;
         stop();
-        across = null;
+        drop();
         // the grip moves its column (columnDrag)
-        from = e.touches.length === 1 && !e.target.closest('.result-move')
-            ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+        if (e.touches.length === 1 && !e.target.closest('.result-move')) {
+            from = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
     }, { passive: true });
     scroller.addEventListener('touchmove', (e) => {
-        if (e.defaultPrevented || e.touches.length > 1) {   // a column in hand, or a pinch
-            from = null;
-            across = null;
-            return;
-        }
+        // a column in hand, a pinch, or the browser scrolling the page already
+        if (e.defaultPrevented || e.touches.length > 1 || !e.cancelable) return drop();
         const { clientX: x, clientY: y } = e.touches[0];
-        if (from) {     // at the first move: let through, it would start the browser's own scrolling
-            const dx = Math.abs(x - from.x);
-            const dy = Math.abs(y - from.y);
-            if (!dx && !dy) return;
-            if (dx > dy) across = { x, left: scroller.scrollLeft, moves: [] };
+        if (from) {
+            const dx = x - from.x;
+            const dy = y - from.y;
+            if (Math.max(Math.abs(dx), Math.abs(dy)) < DECIDE) {
+                if (hasRows(dy)) e.preventDefault();    // let through, it could start the browser's own scrolling
+                return;
+            }
             from = null;
+            if (Math.abs(dx) > Math.abs(dy)) held = { side: 'scrollLeft', start: x };
+            else if (hasRows(dy)) held = { side: 'scrollTop', start: y };
+            else return;    // the page's
+            Object.assign(held, { at: scroller[held.side], moves: [] });
         }
-        if (!across) return;
-        if (e.cancelable) e.preventDefault();
-        scroller.scrollLeft = across.left + across.x - x;
-        across.moves.push({ x, at: e.timeStamp });
-        while (e.timeStamp - across.moves[0].at > RECENT_MS) across.moves.shift();
+        if (!held) return;
+        e.preventDefault();
+        const finger = held.side === 'scrollLeft' ? x : y;
+        scroller[held.side] = held.at + held.start - finger;
+        held.moves.push({ finger, at: e.timeStamp });
+        while (e.timeStamp - held.moves[0].at > RECENT_MS) held.moves.shift();
     }, { passive: false });
     scroller.addEventListener('touchend', (e) => {
-        if (caught && !across && e.cancelable) e.preventDefault();
-        const moves = across?.moves ?? [];
-        from = null;
-        across = null;
+        if (caught && !held && e.cancelable) e.preventDefault();
+        const { side, moves = [] } = held ?? {};
+        drop();
         if (moves.length < 2 || e.timeStamp - moves.at(-1).at > RECENT_MS) return;    // held still before letting go
         const [first, last] = [moves[0], moves.at(-1)];
-        const speed = (first.x - last.x) / Math.max(1, last.at - first.at);
-        if (Math.abs(speed) >= SLOWEST) glide(speed);
+        const speed = (first.finger - last.finger) / Math.max(1, last.at - first.at);
+        if (Math.abs(speed) >= SLOWEST) glide(side, speed);
     }, { passive: false });
-    scroller.addEventListener('touchcancel', () => {
-        from = null;
-        across = null;
-    });
+    scroller.addEventListener('touchcancel', drop);
 }
