@@ -504,6 +504,7 @@ html[lang="ja"] body {
 .result-table th {
     position: sticky;
     top: 0;
+    z-index: 1;
     background: var(--surface-2);
     color: rgb(var(--c-slate-400));
     font-size: 0.75rem;
@@ -519,6 +520,45 @@ html[lang="ja"] body {
 .result-table .is-num {
     text-align: right;
     font-variant-numeric: tabular-nums;
+}
+/* Headers: the name sorts, the grip moves the column (src/app.js headTh) */
+.result-head { display: inline-flex; align-items: center; gap: 0.15rem; }
+.result-sort { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0; font-weight: 600; transition: color 0.15s; }
+.result-sort:hover, .result-sort.is-on { color: rgb(var(--c-white)); }
+.result-sort > i { width: 0.6rem; font-size: 0.7rem; opacity: 0.45; }
+.result-sort.is-on > i { opacity: 1; color: var(--brand-text); }
+.result-move { padding: 0.35rem 0.45rem; color: rgb(var(--c-slate-500)); opacity: 0.7; cursor: grab; touch-action: none; transition: color 0.15s; }
+.result-move:hover { color: rgb(var(--c-white)); opacity: 1; }
+.result-table th.is-moving { color: var(--brand-text); box-shadow: inset 0 -2px 0 var(--primary-green); }
+.result-table th.is-target { cursor: pointer; }
+.result-table th.is-target:hover { box-shadow: inset 0 0 0 2px var(--primary-green); }
+.result-table th.is-target button { cursor: inherit; }
+.result-order { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 1rem; font-size: 0.75rem; color: rgb(var(--c-slate-300)); border-bottom: 1px solid rgb(var(--c-white) / 0.05); }
+.result-order.hidden { display: none; }
+.result-order > button { flex-shrink: 0; padding: 0.25rem 0; font-weight: 600; color: var(--brand-text); }
+/* A column held and moved (src/beta/columnDrag.js): off the table in .result-ghost, its place open in .is-slot */
+.result-table th.is-movable { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.result-table.is-dragging th, .result-table.is-dragging td { transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.result-table.is-dragging .is-slot { color: transparent; text-decoration-color: transparent; background: linear-gradient(rgba(116, 210, 78, 0.1), rgba(116, 210, 78, 0.1)); }
+.result-table.is-dragging th.is-slot { background-color: var(--surface-2); }
+.result-table .is-slot > * { visibility: hidden; }
+.result-ghost {
+    position: fixed;
+    z-index: 60;
+    overflow: hidden;
+    border-radius: 0.6rem;
+    background: var(--surface-2);
+    box-shadow: 0 0 0 1px rgb(var(--c-white) / 0.1);
+    pointer-events: none;
+    transition: scale 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.18s;
+}
+.result-ghost.is-up { scale: 1.015; box-shadow: 0 0 0 1.5px var(--primary-green), 0 18px 40px var(--shadow-pop); }
+.result-ghost th, .result-ghost td { position: absolute; left: 0; display: flex; align-items: center; width: 100%; }
+.result-ghost .is-num { justify-content: flex-end; }
+.result-ghost .result-chart-cell { justify-content: center; }
+.is-column-dragging, .is-column-dragging * { cursor: grabbing !important; }
+@media (prefers-reduced-motion: reduce) {
+    .result-table.is-dragging th, .result-table.is-dragging td, .result-ghost { transition: none; }
 }
 /* Shortened amounts (1,661억원): a click shows every digit, another click shortens it again */
 .result-table td.is-expandable {
@@ -666,10 +706,17 @@ html[lang="ja"] body {
 .result-table .result-source-cell a:hover,
 .result-table .result-source-cell a:focus-visible { color: var(--accent-text); }
 /* Chart-pattern rows: a chart button, the chart in a row below (src/beta/patternChart.js) */
+.result-table .result-chart-cell { width: 1%; padding-left: 0.75rem; padding-right: 0.5rem; text-align: center; }
+/* First (where it starts), it stays in view while scrolling across */
+.result-table.has-chart-first:not(.is-dragging) .result-chart-cell { position: sticky; left: 0; z-index: 1; background: var(--surface-2); }
+.result-table.has-chart-first:not(.is-dragging) th.result-chart-cell { z-index: 2; }
 .result-table .result-chart-btn { color: rgb(var(--c-slate-500)); transition: color 0.15s; }
 .result-table .result-chart-btn:hover,
 .result-table .result-chart-btn:focus-visible,
 .result-table .result-chart-btn[aria-expanded="true"] { color: var(--accent-text); }
+/* the chart opened from there is in view too, and under the header */
+.result-chart-row .pattern-chart, .result-chart-row .pattern-chart-tabs { position: sticky; left: 0.75rem; z-index: 0; }
+.result-chart-row .pattern-chart-tabs { width: max-content; }
 .result-table .result-chart-row > td { padding: 0.5rem 0.75rem 0.9rem; background: rgb(var(--c-white) / 0.02); white-space: normal; }
 /* its own width: a one-column company list would leave the chart that column's width */
 .pattern-chart { width: min(720px, calc(100vw - 4rem)); }

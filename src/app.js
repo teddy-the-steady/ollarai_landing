@@ -11,6 +11,8 @@ import { VIEW_CURRENCIES, moneyCell, hasToggle } from './beta/money.js';
 import { createFormatter, shownColumns } from './beta/display.js';
 import { lang, locale, t, applyI18n, sitePath } from './beta/i18n.js';
 import { exampleQuestions } from './beta/examples.js';
+import { withCountry, withChart, colKey, arrange, moved, sortedRows } from './beta/tableOrder.js';
+import { columnDrag } from './beta/columnDrag.js';
 import { rowFilings, tableFilings, filingLabel, systemName, refLink, refTopic, STATEMENTS, TOPICS } from './beta/sources.js';
 import { renderPatternChart } from './beta/patternChart.js';
 import { takeLink, forgetLink } from './beta/link.js';
@@ -1550,8 +1552,14 @@ function amountCurrency(money, column, rowIndex) {
 function viewCells(result, view, cols) {
     const companies = result.display?.companies;
     return result.rows.map((row, i) => cols.map(col => {
+        if (col.format === 'chart') return { value: null, text: '', numeric: false };  // drawn by chartTd
         const value = row[col.index];
-        if (col.format === 'period') return { value, text: cellFormat.period(value, row[col.end]), numeric: false };
+        if (col.format === 'period') return { value, end: row[col.end], text: cellFormat.period(value, row[col.end]), numeric: false };
+        if (col.format === 'country') {
+            const country = companies?.[value]?.country ?? null;
+            const known = country === 'KR' || country === 'US';
+            return { value: country, text: known ? t(`result.country.${country}`) : country ?? '—', numeric: false };
+        }
         const cell = view ? moneyCell(value, col.name, i, result.money, view) : null;
         if (!cell) return { value, ...cellFormat.cell(value, col, amountCurrency(result.money, col.name, i), companies) };
         const shown = cell.currency === view ? Math.round(cell.value) : cell.value;
@@ -1701,7 +1709,7 @@ function seriesChart(result, loadChart) {
 // A chart-pattern row's chart button: opens the newest event's chart in a row below (one more click closes
 // it); a row of several events gets a switch between them. Charts are fetched once and kept.
 function chartTd(keys, tr, loadChart) {
-    const td = el('td', 'result-source-cell');
+    const td = el('td', 'result-chart-cell');
     if (!keys.length) return td;
     const btn = el('button', 'result-chart-btn');
     btn.type = 'button';
@@ -1826,7 +1834,7 @@ function renderTableCard(result, loadAll, loadChart) {
         copyBtn.type = 'button';
         copyBtn.addEventListener('click', async () => {
             try {
-                await navigator.clipboard.writeText(toCsv(result, view));
+                await navigator.clipboard.writeText(toCsv(result, view, cols, turned ? null : rowOrder(viewCells(result, view, cols))));
                 copyBtn.textContent = t('result.copied');
             } catch {
                 copyBtn.textContent = t('result.copy-failed');
@@ -1843,13 +1851,27 @@ function renderTableCard(result, loadAll, loadChart) {
         return card;
     }
 
+    // The viewer's order: said above the table, with a way back
+    const orderBar = el('div', 'result-order hidden');
+    orderBar.setAttribute('role', 'status');
+    card.appendChild(orderBar);
+
     const scroller = el('div', 'result-table-scroll');
     const table = el('table', 'result-table');
     scroller.appendChild(table);
     card.appendChild(scroller);
 
-    const cols = shownColumns(result, lang);
+    let cols = shownColumns(result, lang);
     const turned = turnedColumns(result, cols);
+    let keys = null;    // the columns' order (colKey), once one was moved
+    let sort = null;    // { key, descending }
+    let moving = null;  // the column picked to move (colKey): the next header tapped is its place
+    const arrangeCols = () => {
+        cols = withCountry(shownColumns(result, lang), result, t('result.country'));
+        if (loadChart && result.charts?.rows?.some(row => row.length)) cols = withChart(cols, t('result.chart.column'));
+        cols = arrange(cols, keys);
+    };
+    if (!turned) arrangeCols();
     if (turned) {
         table.classList.add('is-turned');
         rowCount.textContent = t('result.rows', { n: turned.figures.length });
@@ -1918,13 +1940,128 @@ function renderTableCard(result, loadAll, loadChart) {
         table.replaceChildren(thead, tbody);
     }
 
-    function draw() {
+    function rowOrder(cells) {
+        const j = sort ? cols.findIndex(col => colKey(col) === sort.key) : -1;
+        return j < 0 ? cells.map((_, i) => i) : sortedRows(cells, cols[j], j, sort.descending, locale);
+    }
+
+    function drawOrderBar() {
+        const partial = sort && (result.truncated || result.locked_rows > 0);
+        orderBar.classList.toggle('hidden', !sort && !keys && !moving);
+        const label = moving && cols.find(col => colKey(col) === moving)?.label;
+        const text = moving ? t('result.move.pick', { column: label })
+            : partial ? t('result.sort.partial', { n: result.rows.length.toLocaleString(locale) }) : '';
+        const btn = el('button', null, t(moving ? 'result.move.cancel' : 'result.order.reset'));
+        btn.type = 'button';
+        btn.addEventListener('click', () => {
+            if (!moving) {
+                keys = null;
+                sort = null;
+                arrangeCols();
+                numericCols = numericColumns();
+            }
+            moving = null;
+            draw();
+        });
+        orderBar.replaceChildren(el('span', null, text), btn);
+    }
+
+    function reorder(from, to) {
+        keys = moved(cols.map(colKey), from, to);
+        arrangeCols();
+        numericCols = numericColumns();
+    }
+
+    const drag = columnDrag({
+        table,
+        scroller,
+        count: () => cols.length,
+        pinned: (from, to) => to === 0 && cols[from].format === 'chart',
+        onDrop: (from, to) => reorder(colKey(cols[from]), colKey(cols[to])),
+        onLanded: () => draw(),
+    });
+
+    function moveTo(from, to) {
+        moving = null;
+        if (from !== to) reorder(from, to);
+        draw(`[data-move="${from}"]`);
+    }
+
+    // none -> largest first (words: A to Z first) -> the other way -> none
+    function sortBy(key, numeric) {
+        if (sort?.key !== key) sort = { key, descending: numeric };
+        else sort = sort.descending === numeric ? { key, descending: !numeric } : null;
+        draw(`[data-sort="${key}"]`);
+    }
+
+    // A column's header: its name sorts; held or dragged, the column moves (columnDrag). The grip tapped (or Enter on it)
+    // picks the column, then the header tapped is the place it takes
+    function headTh(col, numeric) {
+        const key = colKey(col);
+        const th = el('th', col.format === 'chart' ? 'result-chart-cell' : numeric ? 'is-num' : '');
+        th.dataset.col = key;
+        const sorted = sort?.key === key;
+        if (sorted) th.setAttribute('aria-sort', sort.descending ? 'descending' : 'ascending');
+        const inner = el('div', 'result-head');
+        if (result.rows.length > 1 && col.format !== 'chart') {
+            const btn = el('button', `result-sort${sorted ? ' is-on' : ''}`);
+            btn.type = 'button';
+            btn.dataset.sort = key;
+            btn.title = t('result.sort', { column: col.label });
+            const icon = el('i', `fas ${sorted ? (sort.descending ? 'fa-sort-down' : 'fa-sort-up') : 'fa-sort'}`);
+            icon.setAttribute('aria-hidden', 'true');
+            btn.append(el('span', null, col.label), icon);
+            btn.addEventListener('click', () => { if (!moving) sortBy(key, numeric); });
+            inner.appendChild(btn);
+        } else {
+            inner.appendChild(el('span', null, col.label));
+        }
+        if (cols.length > 1) {
+            inner.appendChild(moveGrip(col, key));
+            th.classList.add('is-movable');
+            th.addEventListener('pointerdown', (e) => { if (!moving) drag.press(e, th); });
+        }
+        th.appendChild(inner);
+        if (moving) {
+            th.classList.add(moving === key ? 'is-moving' : 'is-target');
+            th.addEventListener('click', () => moveTo(moving, key));
+        }
+        return th;
+    }
+
+    function moveGrip(col, key) {
+        const grip = el('button', 'result-move');
+        grip.type = 'button';
+        grip.dataset.move = key;
+        grip.title = t('result.move', { column: col.label });
+        grip.setAttribute('aria-label', grip.title);
+        grip.appendChild(el('i', 'fas fa-grip-vertical'));
+        grip.addEventListener('click', () => {
+            if (moving) return;  // picked already: the header's own click is the place
+            moving = key;
+            draw(`[data-move="${key}"]`);
+        });
+        return grip;
+    }
+
+    table.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || !moving) return;
+        const key = moving;
+        moving = null;
+        draw(`[data-move="${key}"]`);
+    });
+
+    // focus: the header button pressed, drawn anew - a keyboard stays on it
+    function draw(focus = null) {
         if (turned) return drawTurned();
+        drag.end();     // drawn anew under the hand (currency switched, rows loaded)
+        table.classList.toggle('has-chart-first', cols[0]?.format === 'chart');
+        drawOrderBar();
         const thead = el('thead');
         const headRow = el('tr');
         cols.forEach((col, i) => {
-            const th = el('th', numericCols[i] ? 'is-num' : '', col.label);
-            if (col.label !== col.name && col.format !== 'period') th.title = col.name;
+            const th = headTh(col, numericCols[i]);
+            if (col.name && col.label !== col.name && col.format !== 'period') th.title = col.name;
             headRow.appendChild(th);
         });
         const linked = Boolean(result.sources);
@@ -1933,24 +2070,20 @@ function renderTableCard(result, loadAll, loadChart) {
             th.setAttribute('aria-label', t('result.sources.column'));
             headRow.appendChild(th);
         }
-        const charted = Boolean(loadChart && result.charts?.rows?.some(keys => keys.length));
-        if (charted) {
-            const th = el('th', 'result-source-cell');
-            th.setAttribute('aria-label', t('result.chart.column'));
-            headRow.appendChild(th);
-        }
         thead.appendChild(headRow);
 
         const tbody = el('tbody');
         const cells = viewCells(result, view, cols);
-        cells.slice(0, shown).forEach((row, r) => {
+        rowOrder(cells).slice(0, shown).forEach(r => {
+            const row = cells[r];
             const tr = el('tr');
-            row.forEach((cell, i) => tr.appendChild(cellTd(cell, numericCols[i])));
+            row.forEach((cell, i) => tr.appendChild(cols[i].format === 'chart'
+                ? chartTd(result.charts.rows[r] || [], tr, loadChart) : cellTd(cell, numericCols[i])));
             if (linked) tr.appendChild(sourceTd(result, r));
-            if (charted) tr.appendChild(chartTd(result.charts.rows[r] || [], tr, loadChart));
             tbody.appendChild(tr);
         });
         table.replaceChildren(thead, tbody);
+        if (focus) table.querySelector(focus)?.focus({ preventScroll: true });
     }
     draw();
 
@@ -1975,6 +2108,7 @@ function renderTableCard(result, loadAll, loadChart) {
                 total_rows: full.total_rows ?? null, total_companies: full.total_companies ?? null,
                 sources: full.sources, charts: full.charts, display: full.display ?? result.display });
             loadAll = null; // still truncated only under SQL_FULL_MAX_ROWS - nothing more to load
+            if (!turned) arrangeCols();
             numericCols = numericColumns();
             shown = result.rows.length;
             countRows();
@@ -2017,15 +2151,16 @@ function renderTableCard(result, loadAll, loadChart) {
     return card;
 }
 
-// The table as shown - labels, company names, periods - with whole numbers: amounts in the selected currency
-function toCsv(result, view) {
+// The table as shown - the viewer's order, labels, company names, periods - with whole numbers: amounts in the selected currency
+function toCsv(result, view, shownCols, order = null) {
+    const cols = shownCols.filter(col => col.format !== 'chart');
     const esc = (v) => {
         const s = v === null || v === undefined ? '' : String(v);
         return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
-    const cols = shownColumns(result, lang);
     const label = (col) => (view && result.money?.columns?.[col.name] ? `${col.label} (${view})` : col.label);
-    const cells = viewCells(result, view, cols);
+    const all = viewCells(result, view, cols);
+    const cells = order ? order.map(i => all[i]) : all;
     const rows = cells.map(row => row.map(cell => {
         if (cell.value === null || cell.value === undefined) return '';
         if (typeof cell.value !== 'number') return cell.text;
